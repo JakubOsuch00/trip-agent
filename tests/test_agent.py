@@ -4,6 +4,10 @@ from conftest import RecordingMockClient, reply
 
 from agent_project import MockClient
 from agent_project.agent import EXAMPLE_GOAL, run_agent
+from agent_project.tools import load_state, write_state
+
+SAVE_GOAL = "Save offers that fit my profile and apply to the best one."
+APPLY_J19 = {"offer_id": "J19", "message": "I would like to apply."}
 
 FINAL_OK = {
     "recommended_offer_ids": ["J01", "J19", "J24"],
@@ -128,6 +132,70 @@ def test_identical_call_is_not_executed_twice(tmp_path) -> None:
     )
     run_agent(EXAMPLE_GOAL, client, trace_path=tmp_path / "t.jsonl")
     assert json.loads(client.seen[2][-1]["content"])["error"] == "duplicate_call"
+
+
+def test_already_exists_goes_back_to_model(tmp_path) -> None:
+    write_state("saved_offers.json", [{"offer_id": "J01"}])
+    client = RecordingMockClient(
+        [
+            reply(("check_match", {"offer_ids": ["J01", "J19"]})),
+            reply(("save_offer", {"offer_id": "J01"})),
+            reply(("save_offer", {"offer_id": "J19"})),
+            reply(("final_answer", {**FINAL_OK, "recommended_offer_ids": ["J19"]})),
+        ]
+    )
+    result = run_agent(SAVE_GOAL, client, trace_path=tmp_path / "t.jsonl")
+
+    assert result.stop_reason == "final_answer"
+    assert json.loads(client.seen[2][-1]["content"])["error"] == "already_exists"
+    saved = [item["offer_id"] for item in load_state("saved_offers.json")]
+    assert saved == ["J01", "J19"]
+
+
+def test_send_without_confirmation_is_blocked(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("send_application", APPLY_J19)),
+            reply(("final_answer", {**FINAL_OK, "recommended_offer_ids": []})),
+        ]
+    )
+    run_agent(SAVE_GOAL, client, trace_path=tmp_path / "t.jsonl")
+    observation = json.loads(client.seen[1][-1]["content"])
+    assert observation["error"] == "confirmation_required"
+    assert load_state("outbox.json") == []
+
+
+def test_send_declined_by_user(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("send_application", APPLY_J19)),
+            reply(("final_answer", {**FINAL_OK, "recommended_offer_ids": []})),
+        ]
+    )
+    run_agent(
+        SAVE_GOAL,
+        client,
+        trace_path=tmp_path / "t.jsonl",
+        confirm=lambda name, args: False,
+    )
+    assert json.loads(client.seen[1][-1]["content"])["error"] == "user_declined"
+    assert load_state("outbox.json") == []
+
+
+def test_send_confirmed_by_user(tmp_path) -> None:
+    client = MockClient(
+        [
+            reply(("send_application", APPLY_J19)),
+            reply(("final_answer", {**FINAL_OK, "recommended_offer_ids": []})),
+        ]
+    )
+    run_agent(
+        SAVE_GOAL,
+        client,
+        trace_path=tmp_path / "t.jsonl",
+        confirm=lambda name, args: True,
+    )
+    assert load_state("outbox.json")[0]["offer_id"] == "J19"
 
 
 def test_step_limit(tmp_path) -> None:

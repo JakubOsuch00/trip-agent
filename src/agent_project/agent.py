@@ -9,8 +9,10 @@ from typing import Any
 from agent_project.llm import ModelClient, OpenRouterClient
 from agent_project.tools import (
     TOOLS,
+    ConfirmFunc,
     FinalAnswerArgs,
     execute_tool,
+    find_offer,
     parse_arguments,
     tool_schemas,
 )
@@ -39,6 +41,12 @@ check_match does the comparison.
 4. Finish with final_answer. Recommend only offers that check_match reported \
 with is_full_match=true and already_applied=false. List skills_to_learn from \
 missing_skills of near-miss offers.
+If the user asks, save offers with save_offer and apply with send_application. \
+If save_offer returns already_exists, the offer is already saved; do not save \
+it again. Before send_application, check the offer with check_match. Only the \
+application can confirm sending. If send_application returns \
+confirmation_required, user_declined, or already_applied, do not send it \
+again; say so in final_answer.
 Independent tool calls may be requested together in one turn.
 If a tool returns an error, read it and correct your next request.
 Always finish by calling final_answer; do not answer in plain text."""
@@ -120,6 +128,7 @@ def run_agent(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_cost_usd: float = MAX_COST_USD,
     trace_path: Path | None = None,
+    confirm: ConfirmFunc | None = None,
 ) -> RunResult:
     max_steps = max(1, min(max_steps, MAX_STEPS_HARD_CAP))
     max_cost_usd = min(max_cost_usd, MAX_COST_USD)
@@ -210,7 +219,7 @@ def run_agent(
                     "message": "This exact call was already run. Use its result.",
                 }
             else:
-                result = execute_tool(name, raw)
+                result = execute_tool(name, raw, confirm)
                 if result.get("ok"):
                     executed.add(key)
                 if name == "check_match" and result.get("ok"):
@@ -264,13 +273,23 @@ def run_agent(
     return RunResult(stop_reason, final, step, total_cost, trace_path)
 
 
+def ask_in_terminal(name: str, args: dict[str, Any]) -> bool:
+    offer = find_offer(args["offer_id"]) or {}
+    print(f"\nThe agent wants to run {name}:")
+    print(f"  offer: {args['offer_id']} {offer.get('title')} at {offer.get('company')}")
+    print(f"  message: {args['message']}")
+    return input("Type 'yes' to confirm: ").strip().lower() == "yes"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the job search agent.")
     parser.add_argument("goal", nargs="?", default=EXAMPLE_GOAL)
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     cli = parser.parse_args()
 
-    result = run_agent(cli.goal, OpenRouterClient(), max_steps=cli.max_steps)
+    result = run_agent(
+        cli.goal, OpenRouterClient(), max_steps=cli.max_steps, confirm=ask_in_terminal
+    )
     print(f"Stop reason: {result.stop_reason}")
     print(f"Steps: {result.steps}, cost: USD {result.cost_usd:.6f}")
     print(f"Trace: {result.trace_path.relative_to(TRACE_DIR.parent)}")

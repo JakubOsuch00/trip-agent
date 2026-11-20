@@ -3,9 +3,18 @@ import itertools
 import json
 from typing import Any
 
-from agent_project import MockClient
+import pytest
+
+from agent_project import MockClient, tools
 
 _ids = itertools.count(1)
+
+
+@pytest.fixture(autouse=True)
+def state_dir(tmp_path, monkeypatch):
+    # tests never write to the real state/ folder
+    monkeypatch.setattr(tools, "STATE_DIR", tmp_path / "state")
+    return tmp_path / "state"
 
 
 def reply(

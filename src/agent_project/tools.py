@@ -1,12 +1,15 @@
 import csv
 import json
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# files written by the agent (watchlist, mock outbox), git-ignored
+STATE_DIR = DATA_DIR.parent / "state"
 
 Level = Literal["intern", "junior", "mid", "senior", "lead"]
 
@@ -44,6 +47,17 @@ class CheckMatchArgs(StrictArgs):
     )
 
 
+class SaveOfferArgs(StrictArgs):
+    offer_id: str = Field(pattern=r"^J\d{2}$", description="Offer id, e.g. 'J01'.")
+
+
+class SendApplicationArgs(StrictArgs):
+    offer_id: str = Field(pattern=r"^J\d{2}$", description="Offer id, e.g. 'J01'.")
+    message: str = Field(
+        min_length=1, max_length=1000, description="Short cover message."
+    )
+
+
 class FinalAnswerArgs(StrictArgs):
     recommended_offer_ids: list[str] = Field(
         max_length=5,
@@ -67,9 +81,31 @@ def load_profile() -> dict[str, Any]:
     return json.loads((DATA_DIR / "profile.json").read_text(encoding="utf-8"))
 
 
+def load_state(name: str) -> list[dict[str, Any]]:
+    path = STATE_DIR / name
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_state(name: str, items: list[dict[str, Any]]) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(items, indent=2, ensure_ascii=False)
+    (STATE_DIR / name).write_text(text, encoding="utf-8")
+
+
 def load_applied_ids() -> set[str]:
     with (DATA_DIR / "applications.csv").open(encoding="utf-8", newline="") as f:
-        return {row["offer_id"] for row in csv.DictReader(f)}
+        applied = {row["offer_id"] for row in csv.DictReader(f)}
+    # applications sent by the agent count as applied too
+    return applied | {item["offer_id"] for item in load_state("outbox.json")}
+
+
+def find_offer(offer_id: str) -> dict[str, Any] | None:
+    for offer in load_offers():
+        if offer["id"] == offer_id:
+            return offer
+    return None
 
 
 def _summary(offer: dict[str, Any]) -> dict[str, Any]:
@@ -101,10 +137,10 @@ def search_offers(args: SearchOffersArgs) -> dict[str, Any]:
 
 
 def get_offer(args: GetOfferArgs) -> dict[str, Any]:
-    for offer in load_offers():
-        if offer["id"] == args.offer_id:
-            return {"ok": True, "offer": offer}
-    return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
+    offer = find_offer(args.offer_id)
+    if offer is None:
+        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
+    return {"ok": True, "offer": offer}
 
 
 def match_offer(
@@ -153,7 +189,62 @@ def check_match(args: CheckMatchArgs) -> dict[str, Any]:
     return {"ok": True, "results": results}
 
 
+def save_offer(args: SaveOfferArgs) -> dict[str, Any]:
+    offer = find_offer(args.offer_id)
+    if offer is None:
+        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
+    saved = load_state("saved_offers.json")
+    if any(item["offer_id"] == args.offer_id for item in saved):
+        return {"ok": False, "error": "already_exists", "offer_id": args.offer_id}
+
+    saved.append(
+        {
+            "offer_id": offer["id"],
+            "title": offer["title"],
+            "company": offer["company"],
+            "saved_at": f"{datetime.now():%Y-%m-%d %H:%M}",
+        }
+    )
+    write_state("saved_offers.json", saved)
+    # read the file again to make sure the offer is really there
+    saved_ids = [item["offer_id"] for item in load_state("saved_offers.json")]
+    if args.offer_id not in saved_ids:
+        return {"ok": False, "error": "write_failed", "offer_id": args.offer_id}
+    return {"ok": True, "saved": args.offer_id, "saved_offers": saved_ids}
+
+
+def send_application(
+    args: SendApplicationArgs, confirmed: bool = False
+) -> dict[str, Any]:
+    # mock: nothing is really sent, the application is written to outbox.json
+    offer = find_offer(args.offer_id)
+    if offer is None:
+        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
+    if args.offer_id in load_applied_ids():
+        return {"ok": False, "error": "already_applied", "offer_id": args.offer_id}
+    if not confirmed:
+        return {
+            "ok": False,
+            "error": "confirmation_required",
+            "offer": _summary(offer),
+            "message": "The user must confirm this application.",
+        }
+
+    outbox = load_state("outbox.json")
+    outbox.append(
+        {
+            "offer_id": offer["id"],
+            "company": offer["company"],
+            "message": args.message,
+            "sent_at": f"{datetime.now():%Y-%m-%d %H:%M}",
+        }
+    )
+    write_state("outbox.json", outbox)
+    return {"ok": True, "sent": args.offer_id}
+
+
 ToolFunc = Callable[[Any], dict[str, Any]]
+ConfirmFunc = Callable[[str, dict[str, Any]], bool]
 
 TOOLS: dict[str, tuple[type[StrictArgs], ToolFunc, str]] = {
     "get_profile": (
@@ -180,7 +271,23 @@ TOOLS: dict[str, tuple[type[StrictArgs], ToolFunc, str]] = {
         "location, salary, and skill checks, missing skills, and whether the "
         "candidate already applied.",
     ),
+    "save_offer": (
+        SaveOfferArgs,
+        save_offer,
+        "Save one offer to the candidate's watchlist. Returns already_exists "
+        "if it is already saved and not_found if the id does not exist.",
+    ),
+    "send_application": (
+        SendApplicationArgs,
+        send_application,
+        "Send an application for one offer. Needs the user's confirmation, "
+        "which the application asks for. Returns already_applied, not_found, "
+        "confirmation_required, or user_declined.",
+    ),
 }
+
+# tools that only run after the user confirms in the application
+NEEDS_CONFIRMATION = {"send_application"}
 
 FINAL_ANSWER_DESCRIPTION = (
     "Finish the task. Recommend only offers that check_match reported as "
@@ -237,7 +344,11 @@ def parse_arguments(
         return None, {"ok": False, "error": "invalid_arguments", "details": details}
 
 
-def execute_tool(name: str, raw_arguments: str | dict[str, Any] | None) -> dict:
+def execute_tool(
+    name: str,
+    raw_arguments: str | dict[str, Any] | None,
+    confirm: ConfirmFunc | None = None,
+) -> dict:
     if name not in TOOLS:
         return {
             "ok": False,
@@ -248,4 +359,17 @@ def execute_tool(name: str, raw_arguments: str | dict[str, Any] | None) -> dict:
     args, error = parse_arguments(model, raw_arguments)
     if error:
         return error
-    return func(args)
+    if name not in NEEDS_CONFIRMATION:
+        return func(args)
+
+    # first run only checks the request, nothing is sent yet
+    result = func(args)
+    if result.get("error") != "confirmation_required" or confirm is None:
+        return result
+    if not confirm(name, args.model_dump()):
+        return {
+            "ok": False,
+            "error": "user_declined",
+            "message": "The user did not confirm. Do not try again.",
+        }
+    return func(args, confirmed=True)

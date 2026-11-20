@@ -68,6 +68,28 @@ goal -> model chooses a tool -> Python checks and runs it
   - the step limit is reached (default 10, hard cap 12);
   - the model client raises an error.
 - Identical tool calls are not executed twice (`duplicate_call`).
+
+Meeting 2 tools:
+
+- `save_offer` saves an offer to `state/saved_offers.json`. It returns
+  `not_found` for a wrong id and `already_exists` if the offer is already saved.
+- `send_application` is a mock, it only writes to `state/outbox.json`. It
+  returns `not_found` or `already_applied`, and `confirmation_required` until
+  the user types `yes` in the terminal. The model cannot confirm by itself,
+  `confirmed` is not a tool argument. In tests and in the web UI nothing is sent.
+- `state/` is git-ignored.
+
+```text
+model: tool name + arguments
+  -> Python: is the tool allowed? are the arguments valid?
+  -> Python: does it need confirmation? ask the user
+  -> Python: run the function, return ok or error
+model: next decision based on the result
+```
+
+`mcp_server.py` is a local MCP server with `search_offers`, `check_match` and
+`save_offer`. It calls the same `execute_tool` as the agent. `send_application`
+is not in the server because the server cannot ask the user to confirm.
 - Every run writes a JSONL trace to `traces/` with the goal, every model
   decision, every tool call and result, cost, and latency.
 
@@ -79,6 +101,7 @@ uv run ruff check .
 uv run python -m agent_project.agent            # live run, spends credit
 uv run python -m agent_project.agent "your request" --max-steps 8
 uv run python -m agent_project.ui               # local web UI on 127.0.0.1:8000
+uv run python -m agent_project.mcp_server       # local MCP server (stdio)
 ```
 
 The web UI (`src/agent_project/ui.py` and `ui.html`, standard library only)

@@ -4,9 +4,18 @@ from agent_project.tools import (
     load_applied_ids,
     load_offers,
     load_profile,
+    load_state,
     match_offer,
     tool_schemas,
 )
+
+APPLY_J01 = {"offer_id": "J01", "message": "I would like to apply."}
+asked = []
+
+
+def say_yes(name, args):
+    asked.append(args)
+    return True
 
 
 def test_data_has_thirty_offers() -> None:
@@ -84,6 +93,57 @@ def test_wrong_type_is_not_coerced() -> None:
 
 def test_invalid_json() -> None:
     assert execute_tool("get_offer", "{not json")["error"] == "invalid_json"
+
+
+def test_save_offer_then_already_exists() -> None:
+    first = execute_tool("save_offer", {"offer_id": "J01"})
+    second = execute_tool("save_offer", {"offer_id": "J01"})
+    assert first == {"ok": True, "saved": "J01", "saved_offers": ["J01"]}
+    assert second["error"] == "already_exists"
+    assert len(load_state("saved_offers.json")) == 1
+
+
+def test_save_offer_not_found() -> None:
+    assert execute_tool("save_offer", {"offer_id": "J99"})["error"] == "not_found"
+    assert load_state("saved_offers.json") == []
+
+
+def test_send_application_without_confirm_sends_nothing() -> None:
+    result = execute_tool("send_application", APPLY_J01)
+    assert result["error"] == "confirmation_required"
+    assert load_state("outbox.json") == []
+
+
+def test_send_application_declined() -> None:
+    result = execute_tool("send_application", APPLY_J01, lambda name, args: False)
+    assert result["error"] == "user_declined"
+    assert load_state("outbox.json") == []
+
+
+def test_send_application_confirmed() -> None:
+    asked.clear()
+    result = execute_tool("send_application", APPLY_J01, say_yes)
+    assert result == {"ok": True, "sent": "J01"}
+    assert asked == [APPLY_J01]
+    assert load_state("outbox.json")[0]["offer_id"] == "J01"
+    assert "J01" in load_applied_ids()
+
+
+def test_send_application_checks_before_asking() -> None:
+    asked.clear()
+    applied = {"offer_id": "J05", "message": "Hi"}
+    missing = {"offer_id": "J99", "message": "Hi"}
+    assert execute_tool("send_application", applied, say_yes)["error"] == (
+        "already_applied"
+    )
+    assert execute_tool("send_application", missing, say_yes)["error"] == "not_found"
+    assert asked == []
+
+
+def test_model_cannot_confirm_by_itself() -> None:
+    result = execute_tool("send_application", {**APPLY_J01, "confirmed": True})
+    assert result["error"] == "invalid_arguments"
+    assert load_state("outbox.json") == []
 
 
 def test_schemas_match_tools() -> None:
