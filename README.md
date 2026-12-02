@@ -43,7 +43,7 @@ goal -> model chooses a tool -> Python checks and runs it
      -> result goes back to the model -> decide again or stop
 ```
 
-Tools (`src/agent_project/tools.py`), all read-only:
+Read-only tools (`src/agent_project/tools.py`):
 
 - `list_trips` - trips with ids, dates and participants.
 - `get_trip` - one trip with all expenses.
@@ -52,6 +52,35 @@ Tools (`src/agent_project/tools.py`), all read-only:
   whom. Amounts are counted in grosze and rounded half up, so the balances
   always add up to zero.
 - `final_answer` - ends the run with status `settled` or `cannot_settle`.
+
+Tools that change something (Meeting 2):
+
+- `add_expense` - adds a missing expense to `state/added_expenses.json`.
+  Returns `not_found`, `unknown_person`, `date_outside_trip`, or
+  `already_exists` if the same date, payer, amount and currency is already
+  there. After writing, the trip is read again to check the expense was
+  saved. You can undo it by removing the entry from the file.
+- `send_settlement` - a mock, it only writes messages ("Please send X PLN to
+  Y") to `state/outbox.json`. The first call only checks the trip and
+  returns `confirmation_required`. Then the application asks the user in the
+  terminal and only after `yes` the function runs again with
+  `confirmed=True`. `confirmed` is not a tool argument, so the model cannot
+  set it. Without a terminal (tests, web UI) nothing is sent. Returns
+  `already_sent` for the same messages.
+- `state/` is git-ignored.
+
+```text
+model: tool name + arguments
+  -> Python: is the tool allowed? are the arguments valid?
+  -> Python: does it need confirmation? ask the user
+  -> Python: run the function, return ok or error
+model: next decision based on the result
+```
+
+`mcp_server.py` is a local MCP server with `list_trips`, `get_exchange_rate`,
+`get_settlement` and `add_expense`. It calls the same `execute_tool` as the
+agent. `send_settlement` is not in the server because the server cannot ask
+the user to confirm.
 
 Every tool call is checked before it runs: unknown tool, invalid JSON and
 wrong arguments (Pydantic, no extra fields, no type coercion) are returned
@@ -79,6 +108,7 @@ uv run ruff check .
 uv run python -m agent_project.agent            # live run, spends credit
 uv run python -m agent_project.agent "Settle the Belgrade trip." --max-steps 6
 uv run python -m agent_project.ui               # web UI on 127.0.0.1:8000
+uv run python -m agent_project.mcp_server       # local MCP server (stdio)
 ```
 
 Tests never call OpenRouter or NBP. `tests/nbp_responses.json` holds real
