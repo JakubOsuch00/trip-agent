@@ -9,10 +9,8 @@ from typing import Any
 from agent_project.llm import ModelClient, OpenRouterClient
 from agent_project.tools import (
     TOOLS,
-    ConfirmFunc,
     FinalAnswerArgs,
     execute_tool,
-    find_offer,
     parse_arguments,
     tool_schemas,
 )
@@ -25,35 +23,20 @@ MAX_STEPS_HARD_CAP = 12
 MAX_COST_USD = 0.10
 MAX_CONSECUTIVE_FAILURES = 3
 
-EXAMPLE_GOAL = (
-    "I am looking for my first job in Python or data analysis. Find offers that "
-    "fit my profile, skip the ones I already applied to, and tell me which "
-    "skills I am missing for offers that almost match."
-)
+EXAMPLE_GOAL = "We are back from the Prague weekend. Who owes whom and how much in PLN?"
 
-SYSTEM_PROMPT = """You are a job search assistant for a student looking for a \
-first job.
+SYSTEM_PROMPT = """You help a group of friends settle the costs of a trip.
 Work step by step with the tools:
-1. Read the candidate profile with get_profile.
-2. Search offers with search_offers (try a few relevant keywords).
-3. Check promising offers with check_match. Never judge a match yourself; \
-check_match does the comparison.
-4. Finish with final_answer. Recommend only offers that check_match reported \
-with is_full_match=true and already_applied=false. List skills_to_learn from \
-missing_skills of near-miss offers.
-If the user asks, save offers with save_offer and apply with send_application. \
-If save_offer returns already_exists, the offer is already saved; do not save \
-it again. Before send_application, check the offer with check_match. Only the \
-application can confirm sending. If send_application returns \
-confirmation_required, user_declined, or already_applied, do not send it \
-again; say so in final_answer.
-Independent tool calls may be requested together in one turn.
-If a tool returns an error, read it and correct your next request.
+1. Find the trip with list_trips and read it with get_trip.
+2. Call get_settlement for the trip. It converts every expense to PLN with \
+NBP rates and computes who owes whom. Never calculate amounts yourself.
+3. If a tool returns an error, read it. Use get_exchange_rate to check a \
+single rate if you need to explain a problem.
+4. Finish with final_answer. Use status 'settled' if get_settlement worked \
+and 'cannot_settle' if it failed, and say what blocked it.
 Always finish by calling final_answer; do not answer in plain text."""
 
-NO_TOOL_MESSAGE = (
-    "No tool was called. Continue with a tool, or call final_answer to finish."
-)
+NO_TOOL_MESSAGE = "No tool was called. Continue with a tool, or call final_answer."
 
 
 @dataclass
@@ -66,31 +49,17 @@ class RunResult:
 
 
 def check_final(
-    args: FinalAnswerArgs, checked: dict[str, dict[str, Any]]
+    args: FinalAnswerArgs,
+    settlements: dict[str, dict[str, Any]],
+    failed: dict[str, dict[str, Any]],
 ) -> dict[str, Any] | None:
-    problems = []
-    if len(set(args.recommended_offer_ids)) != len(args.recommended_offer_ids):
-        problems.append({"problem": "duplicate_offer_ids"})
-    for offer_id in dict.fromkeys(args.recommended_offer_ids):
-        result = checked.get(offer_id)
-        if result is None:
-            problems.append(
-                {
-                    "offer_id": offer_id,
-                    "problem": "not_checked",
-                    "hint": "Call check_match for this offer before recommending it.",
-                }
-            )
-        elif not result["is_full_match"]:
-            failed = [name for name, ok in result["checks"].items() if not ok]
-            problems.append(
-                {"offer_id": offer_id, "problem": "not_full_match", "failed": failed}
-            )
-        elif result["already_applied"]:
-            problems.append({"offer_id": offer_id, "problem": "already_applied"})
-    if not problems:
+    if args.status == "settled" and args.trip_id not in settlements:
+        problem = "get_settlement did not succeed for this trip in this run"
+    elif args.status == "cannot_settle" and args.trip_id not in failed:
+        problem = "get_settlement did not fail for this trip in this run"
+    else:
         return None
-    return {"ok": False, "error": "final_answer_rejected", "problems": problems}
+    return {"ok": False, "error": "final_answer_rejected", "problem": problem}
 
 
 def _call_key(name: str, raw_arguments: Any) -> str:
@@ -128,7 +97,6 @@ def run_agent(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_cost_usd: float = MAX_COST_USD,
     trace_path: Path | None = None,
-    confirm: ConfirmFunc | None = None,
 ) -> RunResult:
     max_steps = max(1, min(max_steps, MAX_STEPS_HARD_CAP))
     max_cost_usd = min(max_cost_usd, MAX_COST_USD)
@@ -139,7 +107,8 @@ def run_agent(
         {"role": "user", "content": goal},
     ]
     tools = tool_schemas()
-    checked: dict[str, dict[str, Any]] = {}
+    settlements: dict[str, dict[str, Any]] = {}
+    failed: dict[str, dict[str, Any]] = {}
     executed: set[str] = set()
     total_cost = 0.0
     total_latency_ms = 0
@@ -208,9 +177,13 @@ def run_agent(
             if name == "final_answer":
                 args, result = parse_arguments(FinalAnswerArgs, raw)
                 if args is not None:
-                    result = check_final(args, checked)
+                    result = check_final(args, settlements, failed)
                     if result is None:
                         final = args.model_dump()
+                        if args.status == "settled":
+                            final["settlement"] = settlements[args.trip_id]
+                        else:
+                            final["problem"] = failed[args.trip_id]
                         result = {"ok": True, "accepted": True}
             elif key in executed:
                 result = {
@@ -219,13 +192,13 @@ def run_agent(
                     "message": "This exact call was already run. Use its result.",
                 }
             else:
-                result = execute_tool(name, raw, confirm)
-                if result.get("ok"):
-                    executed.add(key)
-                if name == "check_match" and result.get("ok"):
-                    for item in result["results"]:
-                        if "error" not in item:
-                            checked[item["offer_id"]] = item
+                result = execute_tool(name, raw)
+                executed.add(key)
+                if name == "get_settlement" and "trip_id" in result:
+                    if result["ok"]:
+                        settlements[result["trip_id"]] = result
+                    elif result["error"] != "not_found":
+                        failed[result["trip_id"]] = result
 
             step_ok = step_ok or bool(result.get("ok"))
             messages.append(
@@ -273,28 +246,25 @@ def run_agent(
     return RunResult(stop_reason, final, step, total_cost, trace_path)
 
 
-def ask_in_terminal(name: str, args: dict[str, Any]) -> bool:
-    offer = find_offer(args["offer_id"]) or {}
-    print(f"\nThe agent wants to run {name}:")
-    print(f"  offer: {args['offer_id']} {offer.get('title')} at {offer.get('company')}")
-    print(f"  message: {args['message']}")
-    return input("Type 'yes' to confirm: ").strip().lower() == "yes"
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the job search agent.")
+    parser = argparse.ArgumentParser(description="Run the trip expense agent.")
     parser.add_argument("goal", nargs="?", default=EXAMPLE_GOAL)
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     cli = parser.parse_args()
 
-    result = run_agent(
-        cli.goal, OpenRouterClient(), max_steps=cli.max_steps, confirm=ask_in_terminal
-    )
+    result = run_agent(cli.goal, OpenRouterClient(), max_steps=cli.max_steps)
     print(f"Stop reason: {result.stop_reason}")
     print(f"Steps: {result.steps}, cost: USD {result.cost_usd:.6f}")
     print(f"Trace: {result.trace_path.relative_to(TRACE_DIR.parent)}")
     if result.final_answer:
-        print(json.dumps(result.final_answer, indent=2, ensure_ascii=False))
+        print(result.final_answer["summary"])
+        settlement = result.final_answer.get("settlement")
+        if settlement:
+            for transfer in settlement["transfers"]:
+                print(
+                    f"  {transfer['from']} -> {transfer['to']}: "
+                    f"{transfer['amount_pln']:.2f} PLN"
+                )
 
 
 if __name__ == "__main__":

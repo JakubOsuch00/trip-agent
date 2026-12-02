@@ -1,6 +1,7 @@
 import copy
 import itertools
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -8,13 +9,20 @@ import pytest
 from agent_project import MockClient, tools
 
 _ids = itertools.count(1)
+NBP_RESPONSES = json.loads(
+    (Path(__file__).parent / "nbp_responses.json").read_text(encoding="utf-8")
+)
 
 
 @pytest.fixture(autouse=True)
-def state_dir(tmp_path, monkeypatch):
-    # tests never write to the real state/ folder
-    monkeypatch.setattr(tools, "STATE_DIR", tmp_path / "state")
-    return tmp_path / "state"
+def saved_nbp(monkeypatch):
+    # real NBP responses saved earlier, tests never call the API
+    def fake_fetch(url):
+        if url not in NBP_RESPONSES:
+            raise AssertionError(f"no saved NBP response for {url}")
+        return NBP_RESPONSES[url]
+
+    monkeypatch.setattr(tools, "fetch_json", fake_fetch)
 
 
 def reply(

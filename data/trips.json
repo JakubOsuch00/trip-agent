@@ -1,0 +1,92 @@
+[
+  {
+    "id": "T01",
+    "name": "Prague weekend",
+    "start_date": "2026-11-06",
+    "end_date": "2026-11-08",
+    "participants": ["Ania", "Bartek", "Kuba"],
+    "expenses": [
+      {
+        "id": "E01",
+        "date": "2026-11-06",
+        "payer": "Ania",
+        "amount": 180.0,
+        "currency": "PLN",
+        "description": "FlixBus tickets Poznan - Prague",
+        "split_between": ["Ania", "Bartek", "Kuba"]
+      },
+      {
+        "id": "E02",
+        "date": "2026-11-06",
+        "payer": "Kuba",
+        "amount": 4500.0,
+        "currency": "CZK",
+        "description": "Hostel, 2 nights",
+        "split_between": ["Ania", "Bartek", "Kuba"]
+      },
+      {
+        "id": "E03",
+        "date": "2026-11-07",
+        "payer": "Bartek",
+        "amount": 1260.0,
+        "currency": "CZK",
+        "description": "Dinner",
+        "split_between": ["Ania", "Bartek", "Kuba"]
+      },
+      {
+        "id": "E04",
+        "date": "2026-11-07",
+        "payer": "Ania",
+        "amount": 36.0,
+        "currency": "EUR",
+        "description": "Museum tickets",
+        "split_between": ["Ania", "Kuba"]
+      },
+      {
+        "id": "E05",
+        "date": "2026-11-08",
+        "payer": "Kuba",
+        "amount": 540.0,
+        "currency": "CZK",
+        "description": "Breakfast",
+        "split_between": ["Ania", "Bartek", "Kuba"]
+      },
+      {
+        "id": "E06",
+        "date": "2026-11-08",
+        "payer": "Bartek",
+        "amount": 450.0,
+        "currency": "CZK",
+        "description": "Taxi to the bus station",
+        "split_between": ["Ania", "Bartek", "Kuba"]
+      }
+    ]
+  },
+  {
+    "id": "T02",
+    "name": "Belgrade city break",
+    "start_date": "2026-11-03",
+    "end_date": "2026-11-05",
+    "participants": ["Kuba", "Ola"],
+    "expenses": [
+      {
+        "id": "E01",
+        "date": "2026-11-03",
+        "payer": "Ola",
+        "amount": 9000.0,
+        "currency": "RSD",
+        "description": "Apartment, 2 nights",
+        "split_between": ["Kuba", "Ola"]
+      },
+      {
+        "id": "E02",
+        "date": "2026-11-04",
+        "payer": "Kuba",
+        "amount": 60.0,
+        "currency": "EUR",
+        "description": "Dinner",
+        "split_between": ["Kuba", "Ola"]
+      }
+    ]
+  }
+]

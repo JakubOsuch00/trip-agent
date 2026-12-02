@@ -153,7 +153,7 @@ def main() -> None:
     port = parser.parse_args().port
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Job Search Agent UI: http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    print(f"Trip Expense Agent UI: http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

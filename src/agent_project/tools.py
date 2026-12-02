@@ -1,325 +1,272 @@
-import csv
 import json
+import urllib.error
+import urllib.request
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-# files written by the agent (watchlist, mock outbox), git-ignored
-STATE_DIR = DATA_DIR.parent / "state"
-
-Level = Literal["intern", "junior", "mid", "senior", "lead"]
+NBP_URL = "https://api.nbp.pl/api/exchangerates/rates/a"
 
 
 class StrictArgs(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-class GetProfileArgs(StrictArgs):
+class ListTripsArgs(StrictArgs):
     pass
 
 
-class SearchOffersArgs(StrictArgs):
-    query: str = Field(
-        min_length=1,
-        max_length=100,
-        description="Keywords matched against title, skills, and description.",
+class GetTripArgs(StrictArgs):
+    trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
+
+
+class GetExchangeRateArgs(StrictArgs):
+    currency: str = Field(
+        pattern=r"^[A-Z]{3}$", description="Currency code, e.g. 'EUR'."
     )
-    location: str | None = Field(
-        default=None, max_length=50, description="City name or 'Remote'."
-    )
-    level: Level | None = Field(default=None, description="Seniority level.")
-    limit: int = Field(default=10, ge=1, le=30, description="Maximum results.")
+    date: str = Field(description="Date of the expense, YYYY-MM-DD.")
+
+    @field_validator("date")
+    @classmethod
+    def check_date(cls, value: str) -> str:
+        date.fromisoformat(value)
+        return value
 
 
-class GetOfferArgs(StrictArgs):
-    offer_id: str = Field(pattern=r"^J\d{2}$", description="Offer id, e.g. 'J01'.")
-
-
-class CheckMatchArgs(StrictArgs):
-    offer_ids: list[str] = Field(
-        min_length=1,
-        max_length=10,
-        description="Offer ids to compare with the candidate profile.",
-    )
-
-
-class SaveOfferArgs(StrictArgs):
-    offer_id: str = Field(pattern=r"^J\d{2}$", description="Offer id, e.g. 'J01'.")
-
-
-class SendApplicationArgs(StrictArgs):
-    offer_id: str = Field(pattern=r"^J\d{2}$", description="Offer id, e.g. 'J01'.")
-    message: str = Field(
-        min_length=1, max_length=1000, description="Short cover message."
-    )
+class GetSettlementArgs(StrictArgs):
+    trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
 
 
 class FinalAnswerArgs(StrictArgs):
-    recommended_offer_ids: list[str] = Field(
-        max_length=5,
-        description="Offers that fully match and were not applied to yet.",
-    )
-    skills_to_learn: list[str] = Field(
-        default_factory=list,
-        max_length=10,
-        description="Missing skills that block near-miss offers.",
-    )
+    trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
+    status: Literal["settled", "cannot_settle"]
     summary: str = Field(
-        min_length=1, max_length=2000, description="Short answer for the candidate."
+        min_length=1,
+        max_length=2000,
+        description="Short answer for the user. Do not calculate amounts, "
+        "the application adds the settlement.",
     )
 
 
-def load_offers() -> list[dict[str, Any]]:
-    return json.loads((DATA_DIR / "offers.json").read_text(encoding="utf-8"))
+def load_trips() -> list[dict[str, Any]]:
+    return json.loads((DATA_DIR / "trips.json").read_text(encoding="utf-8"))
 
 
-def load_profile() -> dict[str, Any]:
-    return json.loads((DATA_DIR / "profile.json").read_text(encoding="utf-8"))
-
-
-def load_state(name: str) -> list[dict[str, Any]]:
-    path = STATE_DIR / name
-    if not path.exists():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def write_state(name: str, items: list[dict[str, Any]]) -> None:
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(items, indent=2, ensure_ascii=False)
-    (STATE_DIR / name).write_text(text, encoding="utf-8")
-
-
-def load_applied_ids() -> set[str]:
-    with (DATA_DIR / "applications.csv").open(encoding="utf-8", newline="") as f:
-        applied = {row["offer_id"] for row in csv.DictReader(f)}
-    # applications sent by the agent count as applied too
-    return applied | {item["offer_id"] for item in load_state("outbox.json")}
-
-
-def find_offer(offer_id: str) -> dict[str, Any] | None:
-    for offer in load_offers():
-        if offer["id"] == offer_id:
-            return offer
+def find_trip(trip_id: str) -> dict[str, Any] | None:
+    for trip in load_trips():
+        if trip["id"] == trip_id:
+            return trip
     return None
 
 
-def _summary(offer: dict[str, Any]) -> dict[str, Any]:
-    keys = ("id", "title", "company", "location", "level")
-    return {key: offer[key] for key in keys}
+def fetch_json(url: str) -> dict[str, Any] | None:
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
 
 
-def get_profile(args: GetProfileArgs) -> dict[str, Any]:
-    return {"ok": True, "profile": load_profile()}
+def rate_url(currency: str, day: date) -> str:
+    # NBP has no rates on weekends and holidays, so ask for the last 7 days
+    start = day - timedelta(days=7)
+    return f"{NBP_URL}/{currency.lower()}/{start}/{day}/?format=json"
 
 
-def search_offers(args: SearchOffersArgs) -> dict[str, Any]:
-    words = args.query.lower().split()
-    scored = []
-    for offer in load_offers():
-        if args.location and offer["location"].lower() != args.location.lower():
-            continue
-        if args.level and offer["level"] != args.level:
-            continue
-        text = " ".join(
-            [offer["title"], offer["description"], *offer["required_skills"]]
-        ).lower()
-        score = sum(word in text for word in words)
-        if score:
-            scored.append((-score, offer["id"], offer))
-    scored.sort(key=lambda item: item[:2])
-    results = [_summary(offer) for _, _, offer in scored[: args.limit]]
-    return {"ok": True, "total_found": len(scored), "offers": results}
-
-
-def get_offer(args: GetOfferArgs) -> dict[str, Any]:
-    offer = find_offer(args.offer_id)
-    if offer is None:
-        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
-    return {"ok": True, "offer": offer}
-
-
-def match_offer(
-    offer: dict[str, Any], profile: dict[str, Any], applied: set[str]
-) -> dict[str, Any]:
-    skills = {skill.lower() for skill in profile["skills"]}
-    required = offer["required_skills"]
-    matched = [skill for skill in required if skill.lower() in skills]
-    missing = [skill for skill in required if skill.lower() not in skills]
-
-    salary = offer["salary_min_pln"]
-    if salary is None:
-        salary_ok, salary_note = False, "salary not published"
-    else:
-        salary_ok = salary >= profile["min_salary_pln"]
-        salary_note = f"minimum {salary} PLN vs required {profile['min_salary_pln']}"
-
-    checks = {
-        "level_ok": offer["level"] in profile["accepted_levels"],
-        "location_ok": offer["location"] in profile["preferred_locations"],
-        "salary_ok": salary_ok,
-        "skills_ok": not missing,
-    }
-    return {
-        "offer_id": offer["id"],
-        "title": offer["title"],
-        "company": offer["company"],
-        "is_full_match": all(checks.values()),
-        "already_applied": offer["id"] in applied,
-        "checks": checks,
-        "salary_note": salary_note,
-        "matched_skills": matched,
-        "missing_skills": missing,
-    }
-
-
-def check_match(args: CheckMatchArgs) -> dict[str, Any]:
-    offers = {offer["id"]: offer for offer in load_offers()}
-    profile, applied = load_profile(), load_applied_ids()
-    results = []
-    for offer_id in dict.fromkeys(args.offer_ids):
-        if offer_id in offers:
-            results.append(match_offer(offers[offer_id], profile, applied))
-        else:
-            results.append({"offer_id": offer_id, "error": "not_found"})
-    return {"ok": True, "results": results}
-
-
-def save_offer(args: SaveOfferArgs) -> dict[str, Any]:
-    offer = find_offer(args.offer_id)
-    if offer is None:
-        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
-    saved = load_state("saved_offers.json")
-    if any(item["offer_id"] == args.offer_id for item in saved):
-        return {"ok": False, "error": "already_exists", "offer_id": args.offer_id}
-
-    saved.append(
-        {
-            "offer_id": offer["id"],
-            "title": offer["title"],
-            "company": offer["company"],
-            "saved_at": f"{datetime.now():%Y-%m-%d %H:%M}",
-        }
-    )
-    write_state("saved_offers.json", saved)
-    # read the file again to make sure the offer is really there
-    saved_ids = [item["offer_id"] for item in load_state("saved_offers.json")]
-    if args.offer_id not in saved_ids:
-        return {"ok": False, "error": "write_failed", "offer_id": args.offer_id}
-    return {"ok": True, "saved": args.offer_id, "saved_offers": saved_ids}
-
-
-def send_application(
-    args: SendApplicationArgs, confirmed: bool = False
-) -> dict[str, Any]:
-    # mock: nothing is really sent, the application is written to outbox.json
-    offer = find_offer(args.offer_id)
-    if offer is None:
-        return {"ok": False, "error": "not_found", "offer_id": args.offer_id}
-    if args.offer_id in load_applied_ids():
-        return {"ok": False, "error": "already_applied", "offer_id": args.offer_id}
-    if not confirmed:
+def find_rate(currency: str, day: str) -> dict[str, Any]:
+    if currency == "PLN":
+        return {"ok": True, "currency": "PLN", "date": day, "rate": 1.0}
+    if date.fromisoformat(day) > date.today():
+        return {"ok": False, "error": "date_in_future", "date": day}
+    try:
+        data = fetch_json(rate_url(currency, date.fromisoformat(day)))
+    except (urllib.error.URLError, TimeoutError) as exc:
+        return {"ok": False, "error": "nbp_unavailable", "message": str(exc)}
+    if data is None:
         return {
             "ok": False,
-            "error": "confirmation_required",
-            "offer": _summary(offer),
-            "message": "The user must confirm this application.",
+            "error": "rate_not_found",
+            "currency": currency,
+            "date": day,
+            "message": f"NBP table A has no {currency} rate for {day}.",
         }
+    last = data["rates"][-1]
+    return {
+        "ok": True,
+        "currency": currency,
+        "date": day,
+        "rate": last["mid"],
+        "rate_date": last["effectiveDate"],
+        "table_no": last["no"],
+    }
 
-    outbox = load_state("outbox.json")
-    outbox.append(
-        {
-            "offer_id": offer["id"],
-            "company": offer["company"],
-            "message": args.message,
-            "sent_at": f"{datetime.now():%Y-%m-%d %H:%M}",
+
+def to_grosze(amount: float, rate: float) -> int:
+    value = Decimal(str(amount)) * Decimal(str(rate)) * 100
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def make_transfers(balances: dict[str, int]) -> list[dict[str, Any]]:
+    debtors = [[name, -b] for name, b in balances.items() if b < 0]
+    creditors = [[name, b] for name, b in balances.items() if b > 0]
+    transfers = []
+    for debtor in debtors:
+        for creditor in creditors:
+            amount = min(debtor[1], creditor[1])
+            if amount > 0:
+                transfers.append(
+                    {"from": debtor[0], "to": creditor[0], "amount_pln": amount / 100}
+                )
+                debtor[1] -= amount
+                creditor[1] -= amount
+    return transfers
+
+
+def settle_trip(trip: dict[str, Any]) -> dict[str, Any]:
+    rates = {}
+    for expense in trip["expenses"]:
+        key = (expense["currency"], expense["date"])
+        if key not in rates:
+            rates[key] = find_rate(expense["currency"], expense["date"])
+            if not rates[key]["ok"]:
+                return {**rates[key], "trip_id": trip["id"]}
+
+    paid = dict.fromkeys(trip["participants"], 0)
+    share = dict.fromkeys(trip["participants"], 0)
+    lines = []
+    for expense in trip["expenses"]:
+        rate = rates[(expense["currency"], expense["date"])]
+        grosze = to_grosze(expense["amount"], rate["rate"])
+        paid[expense["payer"]] += grosze
+        # split equally, the first people on the list get the leftover grosze
+        people = expense["split_between"]
+        for i, name in enumerate(people):
+            share[name] += grosze // len(people) + (i < grosze % len(people))
+        lines.append(
+            {
+                "expense_id": expense["id"],
+                "amount": expense["amount"],
+                "currency": expense["currency"],
+                "rate": rate["rate"],
+                "rate_date": rate.get("rate_date", expense["date"]),
+                "amount_pln": grosze / 100,
+            }
+        )
+
+    balances = {name: paid[name] - share[name] for name in trip["participants"]}
+    people = {
+        name: {
+            "paid_pln": paid[name] / 100,
+            "share_pln": share[name] / 100,
+            "balance_pln": balances[name] / 100,
         }
-    )
-    write_state("outbox.json", outbox)
-    return {"ok": True, "sent": args.offer_id}
+        for name in trip["participants"]
+    }
+    return {
+        "ok": True,
+        "trip_id": trip["id"],
+        "total_pln": sum(paid.values()) / 100,
+        "expenses": lines,
+        "people": people,
+        "transfers": make_transfers(balances),
+    }
+
+
+def list_trips(args: ListTripsArgs) -> dict[str, Any]:
+    trips = []
+    for trip in load_trips():
+        trips.append(
+            {
+                "id": trip["id"],
+                "name": trip["name"],
+                "start_date": trip["start_date"],
+                "end_date": trip["end_date"],
+                "participants": trip["participants"],
+            }
+        )
+    return {"ok": True, "trips": trips}
+
+
+def get_trip(args: GetTripArgs) -> dict[str, Any]:
+    trip = find_trip(args.trip_id)
+    if trip is None:
+        return {"ok": False, "error": "not_found", "trip_id": args.trip_id}
+    return {"ok": True, "trip": trip}
+
+
+def get_exchange_rate(args: GetExchangeRateArgs) -> dict[str, Any]:
+    return find_rate(args.currency, args.date)
+
+
+def get_settlement(args: GetSettlementArgs) -> dict[str, Any]:
+    trip = find_trip(args.trip_id)
+    if trip is None:
+        return {"ok": False, "error": "not_found", "trip_id": args.trip_id}
+    return settle_trip(trip)
 
 
 ToolFunc = Callable[[Any], dict[str, Any]]
-ConfirmFunc = Callable[[str, dict[str, Any]], bool]
 
 TOOLS: dict[str, tuple[type[StrictArgs], ToolFunc, str]] = {
-    "get_profile": (
-        GetProfileArgs,
-        get_profile,
-        "Read the candidate profile: skills, accepted levels, preferred "
-        "locations, and minimum salary.",
+    "list_trips": (
+        ListTripsArgs,
+        list_trips,
+        "List all trips with ids, dates and participants.",
     ),
-    "search_offers": (
-        SearchOffersArgs,
-        search_offers,
-        "Search job offers by keywords, optionally filtered by location and "
-        "level. Returns short summaries only.",
+    "get_trip": (
+        GetTripArgs,
+        get_trip,
+        "Read one trip with all expenses: payer, amount, currency, date and "
+        "who shares the cost.",
     ),
-    "get_offer": (
-        GetOfferArgs,
-        get_offer,
-        "Read all details of one job offer by id.",
+    "get_exchange_rate": (
+        GetExchangeRateArgs,
+        get_exchange_rate,
+        "Get the NBP average rate (table A) for a currency on a date. On "
+        "weekends and holidays it returns the last rate published before that "
+        "date. Returns rate_not_found if NBP table A has no rate.",
     ),
-    "check_match": (
-        CheckMatchArgs,
-        check_match,
-        "Compare up to 10 offers with the candidate profile. Returns level, "
-        "location, salary, and skill checks, missing skills, and whether the "
-        "candidate already applied.",
-    ),
-    "save_offer": (
-        SaveOfferArgs,
-        save_offer,
-        "Save one offer to the candidate's watchlist. Returns already_exists "
-        "if it is already saved and not_found if the id does not exist.",
-    ),
-    "send_application": (
-        SendApplicationArgs,
-        send_application,
-        "Send an application for one offer. Needs the user's confirmation, "
-        "which the application asks for. Returns already_applied, not_found, "
-        "confirmation_required, or user_declined.",
+    "get_settlement": (
+        GetSettlementArgs,
+        get_settlement,
+        "Convert all expenses of a trip to PLN with NBP rates and compute who "
+        "owes whom. Returns rate_not_found if a currency cannot be converted.",
     ),
 }
 
-# tools that only run after the user confirms in the application
-NEEDS_CONFIRMATION = {"send_application"}
-
 FINAL_ANSWER_DESCRIPTION = (
-    "Finish the task. Recommend only offers that check_match reported as "
-    "is_full_match=true and already_applied=false in this run."
+    "Finish the task. Use status 'settled' only after get_settlement worked "
+    "for this trip, and 'cannot_settle' only after it failed."
 )
-
-
-def _clean_schema(schema: dict[str, Any]) -> dict[str, Any]:
-    # Optional[X] -> X, the model handles plain types better than anyOf
-    schema.pop("title", None)
-    for prop in schema.get("properties", {}).values():
-        prop.pop("title", None)
-        variants = prop.pop("anyOf", None)
-        if variants:
-            prop.update(next(v for v in variants if v.get("type") != "null"))
-    return schema
 
 
 def tool_schemas() -> list[dict[str, Any]]:
     entries = [(name, model, desc) for name, (model, _, desc) in TOOLS.items()]
     entries.append(("final_answer", FinalAnswerArgs, FINAL_ANSWER_DESCRIPTION))
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": name,
-                "description": description,
-                "parameters": _clean_schema(model.model_json_schema()),
-            },
-        }
-        for name, model, description in entries
-    ]
+    schemas = []
+    for name, model, description in entries:
+        parameters = model.model_json_schema()
+        parameters.pop("title", None)
+        for prop in parameters.get("properties", {}).values():
+            prop.pop("title", None)
+        schemas.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": description,
+                    "parameters": parameters,
+                },
+            }
+        )
+    return schemas
 
 
 def parse_arguments(
@@ -344,11 +291,7 @@ def parse_arguments(
         return None, {"ok": False, "error": "invalid_arguments", "details": details}
 
 
-def execute_tool(
-    name: str,
-    raw_arguments: str | dict[str, Any] | None,
-    confirm: ConfirmFunc | None = None,
-) -> dict:
+def execute_tool(name: str, raw_arguments: str | dict[str, Any] | None) -> dict:
     if name not in TOOLS:
         return {
             "ok": False,
@@ -359,17 +302,4 @@ def execute_tool(
     args, error = parse_arguments(model, raw_arguments)
     if error:
         return error
-    if name not in NEEDS_CONFIRMATION:
-        return func(args)
-
-    # first run only checks the request, nothing is sent yet
-    result = func(args)
-    if result.get("error") != "confirmation_required" or confirm is None:
-        return result
-    if not confirm(name, args.model_dump()):
-        return {
-            "ok": False,
-            "error": "user_declined",
-            "message": "The user did not confirm. Do not try again.",
-        }
-    return func(args, confirmed=True)
+    return func(args)

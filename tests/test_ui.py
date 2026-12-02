@@ -45,8 +45,17 @@ def test_start_run_writes_trace_and_blocks_second_run(tmp_path) -> None:
             gate.wait(5)
             return super().complete(messages, tools)
 
-    final = {"recommended_offer_ids": [], "summary": "Nothing found."}
-    client = SlowClient([reply(("final_answer", final))])
+    client = SlowClient(
+        [
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(
+                (
+                    "final_answer",
+                    {"trip_id": "T01", "status": "settled", "summary": "Done."},
+                )
+            ),
+        ]
+    )
     thread = ui.start_run("goal", 3, client, tmp_path / "run.jsonl")
     with pytest.raises(RuntimeError):
         ui.start_run("goal", 3, client, tmp_path / "other.jsonl")

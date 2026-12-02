@@ -1,0 +1,205 @@
+{
+  "https://api.nbp.pl/api/exchangerates/rates/a/czk/2026-10-30/2026-11-06/?format=json": {
+    "table": "A",
+    "currency": "korona czeska",
+    "code": "CZK",
+    "rates": [
+      {
+        "no": "212/A/NBP/2026",
+        "effectiveDate": "2026-10-30",
+        "mid": 0.1807
+      },
+      {
+        "no": "213/A/NBP/2026",
+        "effectiveDate": "2026-11-02",
+        "mid": 0.1815
+      },
+      {
+        "no": "214/A/NBP/2026",
+        "effectiveDate": "2026-11-03",
+        "mid": 0.1817
+      },
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 0.181
+      },
+      {
+        "no": "216/A/NBP/2026",
+        "effectiveDate": "2026-11-05",
+        "mid": 0.1809
+      },
+      {
+        "no": "217/A/NBP/2026",
+        "effectiveDate": "2026-11-06",
+        "mid": 0.1805
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/czk/2026-10-31/2026-11-07/?format=json": {
+    "table": "A",
+    "currency": "korona czeska",
+    "code": "CZK",
+    "rates": [
+      {
+        "no": "213/A/NBP/2026",
+        "effectiveDate": "2026-11-02",
+        "mid": 0.1815
+      },
+      {
+        "no": "214/A/NBP/2026",
+        "effectiveDate": "2026-11-03",
+        "mid": 0.1817
+      },
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 0.181
+      },
+      {
+        "no": "216/A/NBP/2026",
+        "effectiveDate": "2026-11-05",
+        "mid": 0.1809
+      },
+      {
+        "no": "217/A/NBP/2026",
+        "effectiveDate": "2026-11-06",
+        "mid": 0.1805
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/czk/2026-11-01/2026-11-08/?format=json": {
+    "table": "A",
+    "currency": "korona czeska",
+    "code": "CZK",
+    "rates": [
+      {
+        "no": "213/A/NBP/2026",
+        "effectiveDate": "2026-11-02",
+        "mid": 0.1815
+      },
+      {
+        "no": "214/A/NBP/2026",
+        "effectiveDate": "2026-11-03",
+        "mid": 0.1817
+      },
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 0.181
+      },
+      {
+        "no": "216/A/NBP/2026",
+        "effectiveDate": "2026-11-05",
+        "mid": 0.1809
+      },
+      {
+        "no": "217/A/NBP/2026",
+        "effectiveDate": "2026-11-06",
+        "mid": 0.1805
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-10-31/2026-11-07/?format=json": {
+    "table": "A",
+    "currency": "euro",
+    "code": "EUR",
+    "rates": [
+      {
+        "no": "213/A/NBP/2026",
+        "effectiveDate": "2026-11-02",
+        "mid": 4.4185
+      },
+      {
+        "no": "214/A/NBP/2026",
+        "effectiveDate": "2026-11-03",
+        "mid": 4.4233
+      },
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 4.4014
+      },
+      {
+        "no": "216/A/NBP/2026",
+        "effectiveDate": "2026-11-05",
+        "mid": 4.3916
+      },
+      {
+        "no": "217/A/NBP/2026",
+        "effectiveDate": "2026-11-06",
+        "mid": 4.3925
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-10-28/2026-11-04/?format=json": {
+    "table": "A",
+    "currency": "euro",
+    "code": "EUR",
+    "rates": [
+      {
+        "no": "210/A/NBP/2026",
+        "effectiveDate": "2026-10-28",
+        "mid": 4.409
+      },
+      {
+        "no": "211/A/NBP/2026",
+        "effectiveDate": "2026-10-29",
+        "mid": 4.3951
+      },
+      {
+        "no": "212/A/NBP/2026",
+        "effectiveDate": "2026-10-30",
+        "mid": 4.3955
+      },
+      {
+        "no": "213/A/NBP/2026",
+        "effectiveDate": "2026-11-02",
+        "mid": 4.4185
+      },
+      {
+        "no": "214/A/NBP/2026",
+        "effectiveDate": "2026-11-03",
+        "mid": 4.4233
+      },
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 4.4014
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/rsd/2026-10-27/2026-11-03/?format=json": null,
+  "https://api.nbp.pl/api/exchangerates/rates/a/huf/2026-11-04/2026-11-11/?format=json": {
+    "table": "A",
+    "currency": "forint (Węgry)",
+    "code": "HUF",
+    "rates": [
+      {
+        "no": "215/A/NBP/2026",
+        "effectiveDate": "2026-11-04",
+        "mid": 0.012115
+      },
+      {
+        "no": "216/A/NBP/2026",
+        "effectiveDate": "2026-11-05",
+        "mid": 0.012095
+      },
+      {
+        "no": "217/A/NBP/2026",
+        "effectiveDate": "2026-11-06",
+        "mid": 0.012076
+      },
+      {
+        "no": "218/A/NBP/2026",
+        "effectiveDate": "2026-11-09",
+        "mid": 0.01208
+      },
+      {
+        "no": "219/A/NBP/2026",
+        "effectiveDate": "2026-11-10",
+        "mid": 0.012109
+      }
+    ]
+  }
+}
