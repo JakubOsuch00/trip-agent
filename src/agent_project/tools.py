@@ -2,7 +2,7 @@ import json
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -10,6 +10,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# files written by the agent: added expenses and the mock outbox
+STATE_DIR = DATA_DIR.parent / "state"
 NBP_URL = "https://api.nbp.pl/api/exchangerates/rates/a"
 
 
@@ -42,6 +44,30 @@ class GetSettlementArgs(StrictArgs):
     trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
 
 
+class AddExpenseArgs(StrictArgs):
+    trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
+    date: str = Field(description="Date of the expense, YYYY-MM-DD.")
+    payer: str = Field(min_length=1, max_length=50, description="Who paid.")
+    amount: float = Field(gt=0, le=1000000, description="Amount in the currency.")
+    currency: str = Field(
+        pattern=r"^[A-Z]{3}$", description="Currency code, e.g. 'CZK'."
+    )
+    description: str = Field(min_length=1, max_length=100)
+    split_between: list[str] = Field(
+        min_length=1, description="Participants who share this cost."
+    )
+
+    @field_validator("date")
+    @classmethod
+    def check_date(cls, value: str) -> str:
+        date.fromisoformat(value)
+        return value
+
+
+class SendSettlementArgs(StrictArgs):
+    trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
+
+
 class FinalAnswerArgs(StrictArgs):
     trip_id: str = Field(pattern=r"^T\d{2}$", description="Trip id, e.g. 'T01'.")
     status: Literal["settled", "cannot_settle"]
@@ -53,8 +79,25 @@ class FinalAnswerArgs(StrictArgs):
     )
 
 
+def load_state(name: str) -> list[dict[str, Any]]:
+    path = STATE_DIR / name
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_state(name: str, items: list[dict[str, Any]]) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(items, indent=2, ensure_ascii=False)
+    (STATE_DIR / name).write_text(text, encoding="utf-8")
+
+
 def load_trips() -> list[dict[str, Any]]:
-    return json.loads((DATA_DIR / "trips.json").read_text(encoding="utf-8"))
+    trips = json.loads((DATA_DIR / "trips.json").read_text(encoding="utf-8"))
+    added = load_state("added_expenses.json")
+    for trip in trips:
+        trip["expenses"] += [e for e in added if e["trip_id"] == trip["id"]]
+    return trips
 
 
 def find_trip(trip_id: str) -> dict[str, Any] | None:
@@ -212,7 +255,101 @@ def get_settlement(args: GetSettlementArgs) -> dict[str, Any]:
     return settle_trip(trip)
 
 
+def add_expense(args: AddExpenseArgs) -> dict[str, Any]:
+    trip = find_trip(args.trip_id)
+    if trip is None:
+        return {"ok": False, "error": "not_found", "trip_id": args.trip_id}
+    unknown = [
+        name
+        for name in [args.payer, *args.split_between]
+        if name not in trip["participants"]
+    ]
+    if unknown:
+        return {
+            "ok": False,
+            "error": "unknown_person",
+            "names": unknown,
+            "participants": trip["participants"],
+        }
+    if not trip["start_date"] <= args.date <= trip["end_date"]:
+        return {
+            "ok": False,
+            "error": "date_outside_trip",
+            "start_date": trip["start_date"],
+            "end_date": trip["end_date"],
+        }
+    for expense in trip["expenses"]:
+        same = (
+            expense["date"] == args.date
+            and expense["payer"] == args.payer
+            and expense["amount"] == args.amount
+            and expense["currency"] == args.currency
+        )
+        if same:
+            return {"ok": False, "error": "already_exists", "expense": expense}
+
+    expense = {
+        "trip_id": args.trip_id,
+        "id": f"E{len(trip['expenses']) + 1:02d}",
+        "date": args.date,
+        "payer": args.payer,
+        "amount": args.amount,
+        "currency": args.currency,
+        "description": args.description,
+        "split_between": args.split_between,
+    }
+    added = load_state("added_expenses.json")
+    write_state("added_expenses.json", added + [expense])
+    # read the trip again to check that the expense was really saved
+    saved = find_trip(args.trip_id)
+    if expense not in saved["expenses"]:
+        return {"ok": False, "error": "write_failed"}
+    return {"ok": True, "added": expense}
+
+
+def send_settlement(
+    args: SendSettlementArgs, confirmed: bool = False
+) -> dict[str, Any]:
+    # mock: nothing is sent, the messages are written to state/outbox.json
+    trip = find_trip(args.trip_id)
+    if trip is None:
+        return {"ok": False, "error": "not_found", "trip_id": args.trip_id}
+    settlement = settle_trip(trip)
+    if not settlement["ok"]:
+        return settlement
+    messages = [
+        {
+            "to": t["from"],
+            "text": f"Please send {t['amount_pln']:.2f} PLN to {t['to']} "
+            f"for {trip['name']}.",
+        }
+        for t in settlement["transfers"]
+    ]
+    outbox = load_state("outbox.json")
+    for sent in outbox:
+        if sent["trip_id"] == args.trip_id and sent["messages"] == messages:
+            return {"ok": False, "error": "already_sent", "sent_at": sent["sent_at"]}
+    if not confirmed:
+        return {
+            "ok": False,
+            "error": "confirmation_required",
+            "messages": messages,
+            "message": "The user must confirm before anything is sent.",
+        }
+
+    outbox.append(
+        {
+            "trip_id": args.trip_id,
+            "messages": messages,
+            "sent_at": f"{datetime.now():%Y-%m-%d %H:%M}",
+        }
+    )
+    write_state("outbox.json", outbox)
+    return {"ok": True, "sent": len(messages), "messages": messages}
+
+
 ToolFunc = Callable[[Any], dict[str, Any]]
+ConfirmFunc = Callable[[str, dict[str, Any]], bool]
 
 TOOLS: dict[str, tuple[type[StrictArgs], ToolFunc, str]] = {
     "list_trips": (
@@ -239,7 +376,25 @@ TOOLS: dict[str, tuple[type[StrictArgs], ToolFunc, str]] = {
         "Convert all expenses of a trip to PLN with NBP rates and compute who "
         "owes whom. Returns rate_not_found if a currency cannot be converted.",
     ),
+    "add_expense": (
+        AddExpenseArgs,
+        add_expense,
+        "Add a missing expense to a trip. Returns already_exists if the same "
+        "expense (date, payer, amount, currency) is already there.",
+    ),
+    "send_settlement": (
+        SendSettlementArgs,
+        send_settlement,
+        "Send each person a message with how much to pay and to whom. Needs "
+        "the user's confirmation, which the application asks for. Returns "
+        "confirmation_required, user_declined or already_sent.",
+    ),
 }
+
+# tools that only run after the user confirms in the application
+NEEDS_CONFIRMATION = {"send_settlement"}
+# after these tools the data changes, so earlier results are out of date
+WRITE_TOOLS = {"add_expense"}
 
 FINAL_ANSWER_DESCRIPTION = (
     "Finish the task. Use status 'settled' only after get_settlement worked "
@@ -291,7 +446,11 @@ def parse_arguments(
         return None, {"ok": False, "error": "invalid_arguments", "details": details}
 
 
-def execute_tool(name: str, raw_arguments: str | dict[str, Any] | None) -> dict:
+def execute_tool(
+    name: str,
+    raw_arguments: str | dict[str, Any] | None,
+    confirm: ConfirmFunc | None = None,
+) -> dict:
     if name not in TOOLS:
         return {
             "ok": False,
@@ -302,4 +461,17 @@ def execute_tool(name: str, raw_arguments: str | dict[str, Any] | None) -> dict:
     args, error = parse_arguments(model, raw_arguments)
     if error:
         return error
-    return func(args)
+    if name not in NEEDS_CONFIRMATION:
+        return func(args)
+
+    # the first call only checks the request, nothing is sent yet
+    result = func(args)
+    if result.get("error") != "confirmation_required" or confirm is None:
+        return result
+    if not confirm(name, result):
+        return {
+            "ok": False,
+            "error": "user_declined",
+            "message": "The user did not confirm. Do not try again.",
+        }
+    return func(args, confirmed=True)

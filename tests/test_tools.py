@@ -1,7 +1,7 @@
 import urllib.error
 
 from agent_project import tools
-from agent_project.tools import TOOLS, execute_tool, tool_schemas
+from agent_project.tools import TOOLS, execute_tool, load_state, tool_schemas
 
 
 def test_list_trips() -> None:
@@ -96,6 +96,104 @@ def test_settlement_belgrade_fails() -> None:
     result = execute_tool("get_settlement", {"trip_id": "T02"})
     assert result["error"] == "rate_not_found"
     assert result["currency"] == "RSD"
+
+
+TAXI = {
+    "trip_id": "T01",
+    "date": "2026-11-08",
+    "payer": "Bartek",
+    "amount": 450.0,
+    "currency": "CZK",
+    "description": "Taxi",
+    "split_between": ["Ania", "Bartek", "Kuba"],
+}
+TRAM = {**TAXI, "payer": "Ania", "amount": 90.0, "description": "Tram tickets"}
+
+
+def say_yes(name, check):
+    return True
+
+
+def say_no(name, check):
+    return False
+
+
+def test_add_expense() -> None:
+    result = execute_tool("add_expense", TRAM)
+    assert result["ok"] and result["added"]["id"] == "E07"
+    assert load_state("added_expenses.json")[0]["description"] == "Tram tickets"
+    # the new expense is now part of the settlement
+    assert execute_tool("get_settlement", {"trip_id": "T01"})["total_pln"] == 1572.76
+
+
+def test_add_expense_already_exists() -> None:
+    result = execute_tool("add_expense", TAXI)
+    assert result["error"] == "already_exists"
+    assert result["expense"]["id"] == "E06"
+    assert load_state("added_expenses.json") == []
+
+
+def test_add_expense_twice() -> None:
+    execute_tool("add_expense", TRAM)
+    assert execute_tool("add_expense", TRAM)["error"] == "already_exists"
+
+
+def test_add_expense_checks_trip_data() -> None:
+    assert execute_tool("add_expense", {**TRAM, "trip_id": "T99"})["error"] == (
+        "not_found"
+    )
+    assert execute_tool("add_expense", {**TRAM, "payer": "Ola"})["error"] == (
+        "unknown_person"
+    )
+    assert execute_tool("add_expense", {**TRAM, "date": "2026-11-20"})["error"] == (
+        "date_outside_trip"
+    )
+    assert execute_tool("add_expense", {**TRAM, "amount": -5.0})["error"] == (
+        "invalid_arguments"
+    )
+    assert load_state("added_expenses.json") == []
+
+
+def test_send_without_confirm_sends_nothing() -> None:
+    result = execute_tool("send_settlement", {"trip_id": "T01"})
+    assert result["error"] == "confirmation_required"
+    assert result["messages"][0] == {
+        "to": "Ania",
+        "text": "Please send 207.07 PLN to Kuba for Prague weekend.",
+    }
+    assert load_state("outbox.json") == []
+
+
+def test_send_declined() -> None:
+    result = execute_tool("send_settlement", {"trip_id": "T01"}, say_no)
+    assert result["error"] == "user_declined"
+    assert load_state("outbox.json") == []
+
+
+def test_send_confirmed_then_already_sent() -> None:
+    first = execute_tool("send_settlement", {"trip_id": "T01"}, say_yes)
+    second = execute_tool("send_settlement", {"trip_id": "T01"}, say_yes)
+    assert first["ok"] and first["sent"] == 2
+    assert second["error"] == "already_sent"
+    assert len(load_state("outbox.json")) == 1
+
+
+def test_send_checks_before_asking() -> None:
+    asked = []
+
+    def remember(name, check):
+        asked.append(name)
+        return True
+
+    result = execute_tool("send_settlement", {"trip_id": "T02"}, remember)
+    assert result["error"] == "rate_not_found"
+    assert asked == []
+
+
+def test_model_cannot_confirm_by_itself() -> None:
+    result = execute_tool("send_settlement", {"trip_id": "T01", "confirmed": True})
+    assert result["error"] == "invalid_arguments"
+    assert load_state("outbox.json") == []
 
 
 def test_unknown_tool() -> None:

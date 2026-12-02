@@ -4,6 +4,7 @@ from conftest import RecordingMockClient, reply
 
 from agent_project import MockClient
 from agent_project.agent import EXAMPLE_GOAL, run_agent
+from agent_project.tools import load_state
 
 SETTLED = {
     "trip_id": "T01",
@@ -84,6 +85,102 @@ def test_cannot_settle_needs_a_real_failure(tmp_path) -> None:
     )
     run_agent(EXAMPLE_GOAL, client, trace_path=tmp_path / "t.jsonl")
     assert json.loads(client.seen[2][-1]["content"])["error"] == "final_answer_rejected"
+
+
+TAXI = {
+    "trip_id": "T01",
+    "date": "2026-11-08",
+    "payer": "Bartek",
+    "amount": 450.0,
+    "currency": "CZK",
+    "description": "Taxi",
+    "split_between": ["Ania", "Bartek", "Kuba"],
+}
+SEND_GOAL = "Add the taxi Bartek paid and send everyone the settlement."
+
+
+def test_already_exists_goes_back_to_model(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("add_expense", TAXI)),
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("final_answer", SETTLED)),
+        ]
+    )
+    result = run_agent(SEND_GOAL, client, trace_path=tmp_path / "t.jsonl")
+    assert json.loads(client.seen[1][-1]["content"])["error"] == "already_exists"
+    assert result.final_answer["settlement"]["total_pln"] == 1556.51
+
+
+def test_settlement_is_computed_again_after_adding(tmp_path) -> None:
+    tram = {**TAXI, "payer": "Ania", "amount": 90.0, "description": "Tram"}
+    client = RecordingMockClient(
+        [
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("add_expense", tram)),
+            reply(("final_answer", SETTLED)),
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("final_answer", SETTLED)),
+        ]
+    )
+    result = run_agent(SEND_GOAL, client, trace_path=tmp_path / "t.jsonl")
+    # the old settlement does not count after the data changed
+    assert json.loads(client.seen[3][-1]["content"])["error"] == (
+        "final_answer_rejected"
+    )
+    assert result.final_answer["settlement"]["total_pln"] == 1572.76
+
+
+def test_send_without_confirmation_is_blocked(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("send_settlement", {"trip_id": "T01"})),
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("final_answer", SETTLED)),
+        ]
+    )
+    run_agent(SEND_GOAL, client, trace_path=tmp_path / "t.jsonl")
+    observation = json.loads(client.seen[1][-1]["content"])
+    assert observation["error"] == "confirmation_required"
+    assert load_state("outbox.json") == []
+
+
+def test_send_declined_by_user(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("send_settlement", {"trip_id": "T01"})),
+            reply(("send_settlement", {"trip_id": "T01"})),
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("final_answer", SETTLED)),
+        ]
+    )
+    run_agent(
+        SEND_GOAL,
+        client,
+        trace_path=tmp_path / "t.jsonl",
+        confirm=lambda name, check: False,
+    )
+    assert json.loads(client.seen[1][-1]["content"])["error"] == "user_declined"
+    # asking again is blocked, the user is not asked twice
+    assert json.loads(client.seen[2][-1]["content"])["error"] == "duplicate_call"
+    assert load_state("outbox.json") == []
+
+
+def test_send_confirmed_by_user(tmp_path) -> None:
+    client = MockClient(
+        [
+            reply(("send_settlement", {"trip_id": "T01"})),
+            reply(("get_settlement", {"trip_id": "T01"})),
+            reply(("final_answer", SETTLED)),
+        ]
+    )
+    run_agent(
+        SEND_GOAL,
+        client,
+        trace_path=tmp_path / "t.jsonl",
+        confirm=lambda name, check: True,
+    )
+    assert load_state("outbox.json")[0]["trip_id"] == "T01"
 
 
 def test_three_failed_steps_stop_the_run(tmp_path) -> None:

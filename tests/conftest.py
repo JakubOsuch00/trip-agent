@@ -25,6 +25,12 @@ def saved_nbp(monkeypatch):
     monkeypatch.setattr(tools, "fetch_json", fake_fetch)
 
 
+@pytest.fixture(autouse=True)
+def state_dir(tmp_path, monkeypatch):
+    # tests never write to the real state/ folder
+    monkeypatch.setattr(tools, "STATE_DIR", tmp_path / "state")
+
+
 def reply(
     *calls: tuple[str, dict[str, Any] | str],
     text: str | None = None,

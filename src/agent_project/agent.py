@@ -9,6 +9,8 @@ from typing import Any
 from agent_project.llm import ModelClient, OpenRouterClient
 from agent_project.tools import (
     TOOLS,
+    WRITE_TOOLS,
+    ConfirmFunc,
     FinalAnswerArgs,
     execute_tool,
     parse_arguments,
@@ -32,6 +34,12 @@ Work step by step with the tools:
 NBP rates and computes who owes whom. Never calculate amounts yourself.
 3. If a tool returns an error, read it. Use get_exchange_rate to check a \
 single rate if you need to explain a problem.
+If the user mentions an expense, add it with add_expense before \
+get_settlement. If it returns already_exists, the expense is already there; \
+do not add it again. If the user asks to send the settlement, call \
+send_settlement after get_settlement worked. Only the application can \
+confirm sending. If it returns confirmation_required, user_declined or \
+already_sent, do not send again; say so in final_answer.
 4. Finish with final_answer. Use status 'settled' if get_settlement worked \
 and 'cannot_settle' if it failed, and say what blocked it.
 Always finish by calling final_answer; do not answer in plain text."""
@@ -97,6 +105,7 @@ def run_agent(
     max_steps: int = DEFAULT_MAX_STEPS,
     max_cost_usd: float = MAX_COST_USD,
     trace_path: Path | None = None,
+    confirm: ConfirmFunc | None = None,
 ) -> RunResult:
     max_steps = max(1, min(max_steps, MAX_STEPS_HARD_CAP))
     max_cost_usd = min(max_cost_usd, MAX_COST_USD)
@@ -192,8 +201,13 @@ def run_agent(
                     "message": "This exact call was already run. Use its result.",
                 }
             else:
-                result = execute_tool(name, raw)
+                result = execute_tool(name, raw, confirm)
                 executed.add(key)
+                if name in WRITE_TOOLS and result.get("ok"):
+                    # data changed, old results and settlements are out of date
+                    executed.clear()
+                    settlements.clear()
+                    failed.clear()
                 if name == "get_settlement" and "trip_id" in result:
                     if result["ok"]:
                         settlements[result["trip_id"]] = result
@@ -246,13 +260,25 @@ def run_agent(
     return RunResult(stop_reason, final, step, total_cost, trace_path)
 
 
+def ask_in_terminal(name: str, check: dict[str, Any]) -> bool:
+    print(f"\nThe agent wants to run {name}. These messages would be sent:")
+    for message in check["messages"]:
+        print(f"  to {message['to']}: {message['text']}")
+    return input("Type 'yes' to confirm: ").strip().lower() == "yes"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the trip expense agent.")
     parser.add_argument("goal", nargs="?", default=EXAMPLE_GOAL)
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     cli = parser.parse_args()
 
-    result = run_agent(cli.goal, OpenRouterClient(), max_steps=cli.max_steps)
+    result = run_agent(
+        cli.goal,
+        OpenRouterClient(),
+        max_steps=cli.max_steps,
+        confirm=ask_in_terminal,
+    )
     print(f"Stop reason: {result.stop_reason}")
     print(f"Steps: {result.steps}, cost: USD {result.cost_usd:.6f}")
     print(f"Trace: {result.trace_path.relative_to(TRACE_DIR.parent)}")
