@@ -65,9 +65,25 @@ ACTIONS: dict[str, tuple[type[StrictArgs], str]] = {
 
 ConfirmExpense = Callable[[dict[str, Any]], bool]
 
+# the model often copies the sign from the receipt instead of the code
+CURRENCY_SIGNS = {"RM": "MYR"}
+NO_ACTION_MESSAGE = (
+    "No action was called. Call exactly one action: add_expense or ask_user."
+)
+
 
 def action_schemas() -> list[dict[str, Any]]:
     return [function_schema(name, m, d) for name, (m, d) in ACTIONS.items()]
+
+
+def fix_currency(raw: Any) -> Any:
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except json.JSONDecodeError:
+        return raw
+    if isinstance(data, dict) and data.get("currency") in CURRENCY_SIGNS:
+        data["currency"] = CURRENCY_SIGNS[data["currency"]]
+    return data
 
 
 def check_action(calls: list[dict[str, Any]], trip: dict[str, Any]) -> dict[str, Any]:
@@ -76,7 +92,10 @@ def check_action(calls: list[dict[str, Any]], trip: dict[str, Any]) -> dict[str,
     name = calls[0]["name"]
     if name not in ACTIONS:
         return {"ok": False, "error": "not_allowed", "action": name}
-    args, error = parse_arguments(ACTIONS[name][0], calls[0].get("arguments"))
+    raw = calls[0].get("arguments")
+    if name == "add_expense":
+        raw = fix_currency(raw)
+    args, error = parse_arguments(ACTIONS[name][0], raw)
     if error:
         return error
     if name == "ask_user":
@@ -126,27 +145,36 @@ def read_receipt(
         {"image": image.name, "trip_id": trip_id, "payer": payer, "request": request},
     )
 
-    try:
-        response = client.complete(messages, action_schemas())
-    except Exception as exc:
-        append_trace(trace_path, "model_error", {"error": repr(exc)})
-        return {"status": "error", "error": "model_error"}
-    usage = response.get("usage") or {}
-    cost = float(usage.get("cost") or 0.0)
-    calls = response.get("tool_calls") or []
-    append_trace(
-        trace_path,
-        "model_response",
-        {
-            "text": response.get("text"),
-            "tool_calls": calls,
-            "model": response.get("model"),
-            "provider": response.get("provider"),
-            "latency_ms": response.get("latency_ms"),
-            "usage": usage,
-            "cost_usd": cost,
-        },
-    )
+    cost = 0.0
+    calls: list[dict[str, Any]] = []
+    # one more try if the model answers with text instead of an action
+    for attempt in (1, 2):
+        try:
+            response = client.complete(messages, action_schemas())
+        except Exception as exc:
+            append_trace(trace_path, "model_error", {"error": repr(exc)})
+            return {"status": "error", "error": "model_error", "cost_usd": cost}
+        usage = response.get("usage") or {}
+        cost += float(usage.get("cost") or 0.0)
+        calls = response.get("tool_calls") or []
+        append_trace(
+            trace_path,
+            "model_response",
+            {
+                "attempt": attempt,
+                "text": response.get("text"),
+                "tool_calls": calls,
+                "model": response.get("model"),
+                "provider": response.get("provider"),
+                "latency_ms": response.get("latency_ms"),
+                "usage": usage,
+                "cost_usd": cost,
+            },
+        )
+        if calls:
+            break
+        messages.append({"role": "assistant", "content": response.get("text")})
+        messages.append({"role": "user", "content": NO_ACTION_MESSAGE})
 
     checked = check_action(calls, trip)
     append_trace(trace_path, "action_checked", checked)

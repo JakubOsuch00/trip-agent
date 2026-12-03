@@ -84,3 +84,29 @@ def test_ask_user(tmp_path) -> None:
     client = MockClient([reply(("ask_user", {"question": "The date is unclear."}))])
     result = run(client, tmp_path)
     assert result["status"] == "ask_user"
+
+
+def test_rm_is_changed_to_myr(tmp_path) -> None:
+    # seen in the evaluation: the model copied "RM" from the receipt
+    client = MockClient([reply(("add_expense", {**UROKO, "currency": "RM"}))])
+    result = run(client, tmp_path)
+    assert result["checked"]["receipt"]["currency"] == "MYR"
+
+
+def test_text_reply_gets_one_more_try(tmp_path) -> None:
+    # seen in the evaluation: "add_expense: 2018-03-20, 53.00, RM" as text
+    client = MockClient(
+        [
+            reply(text="add_expense: 2018-03-20, 53.00, RM"),
+            reply(("add_expense", UROKO)),
+        ]
+    )
+    result = run(client, tmp_path)
+    assert result["status"] == "not_confirmed"
+    assert result["cost_usd"] == 0.002
+
+
+def test_second_text_reply_is_rejected(tmp_path) -> None:
+    client = MockClient([reply(text="53.00"), reply(text="53.00")])
+    result = run(client, tmp_path)
+    assert result["checked"]["error"] == "need_one_action"
