@@ -6,7 +6,7 @@ from agent_project.tools import TOOLS, execute_tool, load_state, tool_schemas
 
 def test_list_trips() -> None:
     result = execute_tool("list_trips", {})
-    assert [trip["id"] for trip in result["trips"]] == ["T01", "T02"]
+    assert [trip["id"] for trip in result["trips"]] == ["T01", "T02", "T03"]
 
 
 def test_get_trip_not_found() -> None:

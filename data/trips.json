@@ -88,5 +88,23 @@
         "split_between": ["Kuba", "Ola"]
       }
     ]
+  },
+  {
+    "id": "T03",
+    "name": "Kuala Lumpur trip",
+    "start_date": "2018-03-20",
+    "end_date": "2018-03-25",
+    "participants": ["Ania", "Kuba", "Ola"],
+    "expenses": [
+      {
+        "id": "E01",
+        "date": "2018-03-20",
+        "payer": "Ola",
+        "amount": 540.0,
+        "currency": "MYR",
+        "description": "Hotel, 5 nights",
+        "split_between": ["Ania", "Kuba", "Ola"]
+      }
+    ]
   }
 ]
