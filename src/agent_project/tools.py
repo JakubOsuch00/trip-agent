@@ -402,25 +402,28 @@ FINAL_ANSWER_DESCRIPTION = (
 )
 
 
+def function_schema(
+    name: str, model: type[StrictArgs], description: str
+) -> dict[str, Any]:
+    parameters = model.model_json_schema()
+    parameters.pop("title", None)
+    for prop in parameters.get("properties", {}).values():
+        prop.pop("title", None)
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": parameters,
+        },
+    }
+
+
 def tool_schemas() -> list[dict[str, Any]]:
-    entries = [(name, model, desc) for name, (model, _, desc) in TOOLS.items()]
-    entries.append(("final_answer", FinalAnswerArgs, FINAL_ANSWER_DESCRIPTION))
-    schemas = []
-    for name, model, description in entries:
-        parameters = model.model_json_schema()
-        parameters.pop("title", None)
-        for prop in parameters.get("properties", {}).values():
-            prop.pop("title", None)
-        schemas.append(
-            {
-                "type": "function",
-                "function": {
-                    "name": name,
-                    "description": description,
-                    "parameters": parameters,
-                },
-            }
-        )
+    schemas = [function_schema(name, m, d) for name, (m, _, d) in TOOLS.items()]
+    schemas.append(
+        function_schema("final_answer", FinalAnswerArgs, FINAL_ANSWER_DESCRIPTION)
+    )
     return schemas
 
 
