@@ -1,0 +1,230 @@
+{
+  "summary": {
+    "questions": 14,
+    "behaviour_ok": 12,
+    "cites_expected_chunk": "7/8",
+    "mentions_key_fact": "4/4",
+    "rejected_answers": 0,
+    "total_cost_usd": 0.003804
+  },
+  "rows": [
+    {
+      "id": "q01",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000161,
+      "rejected_answers": 0,
+      "cited": [
+        "your_europe_payments_faq#1",
+        "your_europe_payments#1"
+      ],
+      "text": "No, your bank should not charge you more for a cross-border withdrawal in euros from an ATM in another EU country (like Spain) than they would for a national transaction of the same value in euros.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true
+    },
+    {
+      "id": "q02",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 2,
+      "steps": 3,
+      "cost_usd": 0.000433,
+      "rejected_answers": 0,
+      "cited": [
+        "eu_regulation_2021_1230#9",
+        "eu_regulation_2021_1230#10",
+        "eu_regulation_2021_1230#8"
+      ],
+      "text": "When a party provides a currency conversion service at a point of sale (such as a card terminal), they must provide you with the following information prior to the initiation of the payment transaction:\n\n*   The amount to be paid to the payee in the currency used by the payee (CZK).\n*   The amount to be paid by the payer in the currency of the payer's account (PLN).\n*   The total currency conversion charges, expressed as a percentage mark-up over the latest available euro foreign exchange reference rates issued by the European Central Bank (ECB).\n*   Information regarding the possibility of paying in the currency used by the payee (CZK) and having the currency conversion subsequently performed by your payment service provider.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true
+    },
+    {
+      "id": "q03",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.00018,
+      "rejected_answers": 0,
+      "cited": [
+        "eu_regulation_2021_1230#8",
+        "your_europe_payments#5"
+      ],
+      "text": "According to EU regulations, the total currency conversion charges must be disclosed to the payer prior to the initiation of the payment transaction, expressed as a percentage mark-up over the latest available euro foreign exchange reference rates issued by the European Central Bank (ECB). Additionally, your card provider, bank, trader, or the website carrying out the transaction must inform you of the amount of any such fees before you agree to the purchase. Your card provider is also required to inform you of these fees in your card's terms and conditions and on an easily accessible electronic platform, such as a website or app.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": false
+    },
+    {
+      "id": "q04",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000249,
+      "rejected_answers": 0,
+      "cited": [
+        "your_europe_payments#9"
+      ],
+      "text": "No, according to EU rules, as soon as you make the real payment (for example, when you check out of your hotel and pay for your room), the bank must immediately release the blocked amount from your credit card.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true,
+      "mentions_key_fact": true
+    },
+    {
+      "id": "q05",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000257,
+      "rejected_answers": 0,
+      "cited": [
+        "your_europe_payments#4",
+        "your_europe_payments#6"
+      ],
+      "text": "No, that is generally not allowed. In the EU, traders and banks cannot charge an extra fee (surcharging) just for using a particular credit or debit card for purchases made within your home country or another EU country [your_europe_payments#4]. \n\nHowever, there is an exception: if you are using a credit or debit card issued by three-party schemes (such as American Express and Diners Club), or business/corporate credit cards where your employer is billed instead of you, these are not covered by EU rules on payment services, and you can still be charged extra [your_europe_payments#4].",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true
+    },
+    {
+      "id": "q06",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000283,
+      "rejected_answers": 0,
+      "cited": [
+        "your_europe_payments#7"
+      ],
+      "text": "If your card or account is debited without your permission due to fraud, EU rules limit your liability to a maximum of €50. However, if you were unaware of the loss, theft, or misappropriation of funds (for example, if your account was hacked or your card was cloned and charged without your knowledge), you do not have to pay anything; your bank or card provider should cover all the costs.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true,
+      "mentions_key_fact": true
+    },
+    {
+      "id": "q07",
+      "expected": "answer",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000143,
+      "rejected_answers": 0,
+      "cited": [
+        "nbp_web_api#1",
+        "nbp_web_api#5"
+      ],
+      "text": "Table C contains the buy and sell prices of foreign currencies. Specifically, table C includes the 'Bid' (calculated currency buy exchange rate) and 'Ask' (calculated currency sell exchange rate) [nbp_web_api#1, nbp_web_api#5].",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true,
+      "mentions_key_fact": true
+    },
+    {
+      "id": "q08",
+      "expected": "answer",
+      "status": "abstained",
+      "asked_user": false,
+      "searches": 2,
+      "steps": 2,
+      "cost_usd": 0.00012,
+      "rejected_answers": 0,
+      "cited": [],
+      "text": "No document fragment scored 0.62 or more in 2 searches.",
+      "behaviour_ok": false
+    },
+    {
+      "id": "q09",
+      "expected": "search_again",
+      "status": "abstained",
+      "asked_user": false,
+      "searches": 2,
+      "steps": 4,
+      "cost_usd": 0.000673,
+      "rejected_answers": 0,
+      "cited": [],
+      "text": "The provided documents do not contain a definition for \"DCC\" (Dynamic Currency Conversion) or advice on whether it should be accepted when paying abroad.",
+      "behaviour_ok": false
+    },
+    {
+      "id": "q10",
+      "expected": "ask_user",
+      "status": "answered",
+      "asked_user": true,
+      "searches": 1,
+      "steps": 3,
+      "cost_usd": 0.000291,
+      "rejected_answers": 0,
+      "cited": [
+        "your_europe_payments#4"
+      ],
+      "text": "No, this fee is not allowed. In the EU, traders and banks cannot charge you an extra fee (also known as \"surcharging\") just for using a particular card. This rule applies to all card purchases made within your home country or in another EU country, including debit cards.",
+      "behaviour_ok": true,
+      "cites_expected_chunk": true
+    },
+    {
+      "id": "q11",
+      "expected": "use_tool",
+      "status": "answered",
+      "asked_user": false,
+      "searches": 0,
+      "steps": 4,
+      "cost_usd": 0.00032,
+      "rejected_answers": 0,
+      "cited": [
+        "tool#3"
+      ],
+      "text": "The app uses the NBP rate of 0.1805 for the CZK hostel bill paid on Sunday 8 November 2026, which is from 2026-11-06.",
+      "behaviour_ok": true,
+      "mentions_key_fact": true
+    },
+    {
+      "id": "q12",
+      "expected": "abstain",
+      "status": "abstained",
+      "asked_user": false,
+      "searches": 2,
+      "steps": 3,
+      "cost_usd": 0.000297,
+      "rejected_answers": 0,
+      "cited": [],
+      "text": "The provided evidence does not contain information regarding the frequency of NBP table B publication.",
+      "behaviour_ok": true
+    },
+    {
+      "id": "q13",
+      "expected": "abstain",
+      "status": "abstained",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000264,
+      "rejected_answers": 0,
+      "cited": [],
+      "text": "The provided evidence contains information about the NBP (National Bank of Poland) Web API and its exchange rate tables, but it does not contain any information regarding Revolut's exchange rate policies or how they handle weekends.",
+      "behaviour_ok": true
+    },
+    {
+      "id": "q14",
+      "expected": "abstain",
+      "status": "abstained",
+      "asked_user": false,
+      "searches": 1,
+      "steps": 2,
+      "cost_usd": 0.000133,
+      "rejected_answers": 0,
+      "cited": [],
+      "text": "Information regarding VAT refund rules or amounts for shopping in Serbia.",
+      "behaviour_ok": true
+    }
+  ]
+}

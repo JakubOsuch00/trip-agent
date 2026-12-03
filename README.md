@@ -100,6 +100,111 @@ The same call is not run twice in one run (`duplicate_call`). Every run
 writes a JSONL trace to `traces/` with each model decision, tool call,
 result, provider, tokens, cost and latency.
 
+## Questions About Paying Abroad (Meeting 3)
+
+The agent can also answer questions like "The card terminal offered to
+charge me in PLN, what must it tell me?" using real documents.
+
+Documents in `knowledge/`, copied without changes, each with its source:
+
+- Regulation (EU) 2021/1230 on cross-border payments, Articles 1-5.
+- Your Europe: Payments, transfers and cheques in the EU, and its FAQ.
+- NBP Web API user manual (excerpt).
+
+The EU texts may be reused with the source given (CC BY 4.0 / Decision
+2011/833/EU). The NBP page states no licence, so only a short excerpt is
+used.
+
+Index (`src/agent_project/rag.py`): every document is split by its `##`
+sections into fragments of at most about 800 characters. Each fragment keeps
+its id (for example `nbp_web_api#1`), file name, section and URL. Embeddings
+are made locally with FastEmbed (`BAAI/bge-small-en-v1.5`). The model is
+cached in `.cache/` (git-ignored); the index is saved in `index/` and can be
+rebuilt with `uv run python -m agent_project.rag build`.
+
+Workflow (`src/agent_project/rag_graph.py`, LangGraph):
+
+```mermaid
+graph TD;
+	__start__ --> decide;
+	decide -.-> search;
+	decide -.-> tool;
+	decide -.-> check_answer;
+	decide -.-> ask_user;
+	decide -.-> abstain;
+	decide -.-> decide;
+	decide -.-> stop;
+	search -.-> decide;
+	search -.-> abstain;
+	search -.-> stop;
+	tool -.-> decide;
+	tool -.-> stop;
+	check_answer -.-> __end__;
+	check_answer -.-> decide;
+	check_answer -.-> stop;
+	ask_user --> __end__;
+	abstain --> __end__;
+	stop --> __end__;
+```
+
+- `decide`: the model picks one step: `search_documents`, `answer`,
+  `ask_user`, `abstain`, or a read-only trip tool (`get_exchange_rate` and
+  others). Python checks it first: at most 2 searches, no answer without
+  evidence, tools that change data are not allowed here.
+- `search`: only fragments with score 0.62 or more are kept as evidence. If
+  two searches found nothing, the graph goes to `abstain` without asking the
+  model.
+- `check_answer`: every citation must be the id of a retrieved fragment or a
+  tool result from this run, otherwise the answer goes back to `decide`.
+- `ask_user`: the run stops with a question. The state is kept by the
+  LangGraph checkpointer, so after the user's reply the agent continues with
+  the evidence it already has.
+- Limits are the same as in the main agent: 12 model steps, USD 0.10, 3
+  failed steps in a row.
+
+Retrieval and answers are tested separately: `tests/test_rag.py` uses the
+real index, `tests/test_rag_graph.py` uses the mock client and fixed search
+results.
+
+### Evaluation
+
+`eval/questions.json` has 14 questions: 8 normal ones, 1 that needs a second
+search (DCC), 1 unclear one ("Is this fee allowed?"), 1 that needs a trip
+tool, and 3 that the documents cannot answer (NBP table B schedule, Revolut
+weekend rates, VAT refund in Serbia).
+
+Retrieval only (`eval/retrieval_results.json`, no model, top 4):
+
+- hit@1 0.6, hit@4 0.8, MRR 0.675 on the 10 document questions.
+- All 3 unanswerable questions still get a fragment above 0.62 (0.64-0.67),
+  so the score limit alone does not stop them. The model has to decide.
+
+Answers (`eval/answer_results.json`, live, 2026-12-03, USD 0.0038 in total):
+
+- Correct behaviour in 12 of 14 questions.
+- Expected fragment cited in 7 of 8 document answers, key fact present in 4
+  of 4, no answer rejected by the citation check.
+- q02 needed a second search and then answered with 3 verified citations;
+  q10 asked "which fee?" and answered after the clarification; q12-q14
+  abstained.
+
+Failures:
+
+- q08 "Why does the NBP API answer with 404?" The right fragment scored
+  0.616, just under 0.62. The model searched again with exactly the same
+  query, got the same result, and the graph abstained. Causes: the limit is
+  strict at the edge and repeating an identical query is allowed. A possible
+  control is to reject a repeated query and ask for other words.
+- q09 "What is DCC?" The agent found Article 4 but abstained because the
+  documents never use the word "DCC". The answer was in the evidence, the
+  model was too literal.
+- q03 "Does my bank have to send me a message?" Retrieval missed Article 4(5),
+  so the answer described the information shown before paying instead. This
+  is a retrieval failure, not a generation one.
+
+Traces: `evidence/m3-answer-with-citations.jsonl`, `m3-abstain.jsonl`,
+`m3-search-again.jsonl`, `m3-ask-user.jsonl`.
+
 ## Commands
 
 ```bash
@@ -109,6 +214,10 @@ uv run python -m agent_project.agent            # live run, spends credit
 uv run python -m agent_project.agent "Settle the Belgrade trip." --max-steps 6
 uv run python -m agent_project.ui               # web UI on 127.0.0.1:8000
 uv run python -m agent_project.mcp_server       # local MCP server (stdio)
+uv run python -m agent_project.rag build        # rebuild the index
+uv run python -m agent_project.rag_graph "What must a card terminal show?"
+uv run python -m agent_project.evaluate retrieval   # free, no model
+uv run python -m agent_project.evaluate answers     # live, spends credit
 ```
 
 Tests never call OpenRouter or NBP. `tests/nbp_responses.json` holds real

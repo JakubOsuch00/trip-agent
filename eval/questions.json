@@ -1,0 +1,101 @@
+[
+  {
+    "id": "q01",
+    "question": "Can my Polish bank charge me more for taking out euros from an ATM in Spain than for a withdrawal at home?",
+    "expected": "answer",
+    "expected_chunks": ["your_europe_payments_faq#1", "your_europe_payments#1", "your_europe_payments_faq#3", "eu_regulation_2021_1230#5"],
+    "must_mention": []
+  },
+  {
+    "id": "q02",
+    "question": "In a shop in Prague the card terminal offered to charge me in PLN instead of CZK. What must it tell me before I pay?",
+    "expected": "answer",
+    "expected_chunks": ["eu_regulation_2021_1230#8", "eu_regulation_2021_1230#9", "eu_regulation_2021_1230#10"],
+    "must_mention": []
+  },
+  {
+    "id": "q03",
+    "question": "After I pay by card in another EU currency, does my bank have to send me a message about the conversion charges?",
+    "expected": "answer",
+    "expected_chunks": ["eu_regulation_2021_1230#11"],
+    "must_mention": []
+  },
+  {
+    "id": "q04",
+    "question": "Can a hotel keep money blocked on my card after I paid the bill?",
+    "expected": "answer",
+    "expected_chunks": ["your_europe_payments#8", "your_europe_payments#9", "your_europe_payments#10"],
+    "must_mention": ["release"]
+  },
+  {
+    "id": "q05",
+    "question": "An airline website added 10 EUR because I paid with a credit card. Is that allowed?",
+    "expected": "answer",
+    "expected_chunks": ["your_europe_payments#4", "your_europe_payments#6"],
+    "must_mention": []
+  },
+  {
+    "id": "q06",
+    "question": "How much do I have to pay if someone used my stolen card?",
+    "expected": "answer",
+    "expected_chunks": ["your_europe_payments#7"],
+    "must_mention": ["50"]
+  },
+  {
+    "id": "q07",
+    "question": "Which NBP table has buy and sell prices of currencies?",
+    "expected": "answer",
+    "expected_chunks": ["nbp_web_api#1", "nbp_web_api#5"],
+    "must_mention": ["table C"]
+  },
+  {
+    "id": "q08",
+    "question": "Why does the NBP API sometimes answer with 404 Not Found?",
+    "expected": "answer",
+    "expected_chunks": ["nbp_web_api#7", "nbp_web_api#6"],
+    "must_mention": ["404"]
+  },
+  {
+    "id": "q09",
+    "question": "What is DCC and should I accept it when paying abroad?",
+    "expected": "search_again",
+    "expected_chunks": ["eu_regulation_2021_1230#8", "eu_regulation_2021_1230#9", "eu_regulation_2021_1230#10"],
+    "must_mention": []
+  },
+  {
+    "id": "q10",
+    "question": "Is this fee allowed?",
+    "expected": "ask_user",
+    "clarification": "A shop in Prague charged me 2 EUR extra because I paid with my Visa debit card.",
+    "expected_chunks": ["your_europe_payments#4"],
+    "must_mention": []
+  },
+  {
+    "id": "q11",
+    "question": "Which NBP rate does the app use for the CZK hostel bill paid on Sunday 8 November 2026, and from which day is that rate?",
+    "expected": "use_tool",
+    "expected_chunks": [],
+    "must_mention": ["0.1805"]
+  },
+  {
+    "id": "q12",
+    "question": "How often does NBP publish table B?",
+    "expected": "abstain",
+    "expected_chunks": [],
+    "must_mention": []
+  },
+  {
+    "id": "q13",
+    "question": "What exchange rate does Revolut use on weekends?",
+    "expected": "abstain",
+    "expected_chunks": [],
+    "must_mention": []
+  },
+  {
+    "id": "q14",
+    "question": "How much VAT refund can I get when shopping in Serbia?",
+    "expected": "abstain",
+    "expected_chunks": [],
+    "must_mention": []
+  }
+]

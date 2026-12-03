@@ -1,0 +1,322 @@
+{
+  "k": 4,
+  "min_score": 0.62,
+  "summary": {
+    "questions_with_expected_chunks": 10,
+    "hit_at_1": 0.6,
+    "hit_at_4": 0.8,
+    "mrr": 0.675,
+    "no_answer_questions_passing_min_score": 3
+  },
+  "rows": [
+    {
+      "id": "q01",
+      "top": [
+        [
+          "your_europe_payments_faq#1",
+          0.868
+        ],
+        [
+          "your_europe_payments#1",
+          0.792
+        ],
+        [
+          "your_europe_payments_faq#3",
+          0.751
+        ],
+        [
+          "your_europe_payments_faq#4",
+          0.748
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q02",
+      "top": [
+        [
+          "your_europe_payments#6",
+          0.686
+        ],
+        [
+          "your_europe_payments#10",
+          0.683
+        ],
+        [
+          "your_europe_payments#5",
+          0.666
+        ],
+        [
+          "your_europe_payments#2",
+          0.666
+        ]
+      ],
+      "hit_at_1": false,
+      "hit_at_k": false,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "q03",
+      "top": [
+        [
+          "your_europe_payments#5",
+          0.851
+        ],
+        [
+          "your_europe_payments_faq#2",
+          0.818
+        ],
+        [
+          "your_europe_payments#1",
+          0.812
+        ],
+        [
+          "eu_regulation_2021_1230#11",
+          0.796
+        ]
+      ],
+      "hit_at_1": false,
+      "hit_at_k": true,
+      "reciprocal_rank": 0.25
+    },
+    {
+      "id": "q04",
+      "top": [
+        [
+          "your_europe_payments#10",
+          0.83
+        ],
+        [
+          "your_europe_payments#9",
+          0.802
+        ],
+        [
+          "your_europe_payments#8",
+          0.79
+        ],
+        [
+          "your_europe_payments#7",
+          0.697
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q05",
+      "top": [
+        [
+          "your_europe_payments#6",
+          0.838
+        ],
+        [
+          "your_europe_payments#7",
+          0.742
+        ],
+        [
+          "your_europe_payments#4",
+          0.731
+        ],
+        [
+          "your_europe_payments#10",
+          0.73
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q06",
+      "top": [
+        [
+          "your_europe_payments#7",
+          0.768
+        ],
+        [
+          "your_europe_payments#3",
+          0.696
+        ],
+        [
+          "your_europe_payments#10",
+          0.674
+        ],
+        [
+          "your_europe_payments#9",
+          0.672
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q07",
+      "top": [
+        [
+          "nbp_web_api#1",
+          0.811
+        ],
+        [
+          "nbp_web_api#5",
+          0.708
+        ],
+        [
+          "nbp_web_api#4",
+          0.697
+        ],
+        [
+          "eu_regulation_2021_1230#8",
+          0.683
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q08",
+      "top": [
+        [
+          "nbp_web_api#6",
+          0.66
+        ],
+        [
+          "nbp_web_api#7",
+          0.655
+        ],
+        [
+          "nbp_web_api#2",
+          0.606
+        ],
+        [
+          "nbp_web_api#1",
+          0.6
+        ]
+      ],
+      "hit_at_1": true,
+      "hit_at_k": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q09",
+      "top": [
+        [
+          "your_europe_payments_faq#4",
+          0.697
+        ],
+        [
+          "eu_regulation_2021_1230#7",
+          0.694
+        ],
+        [
+          "eu_regulation_2021_1230#12",
+          0.683
+        ],
+        [
+          "your_europe_payments#4",
+          0.677
+        ]
+      ],
+      "hit_at_1": false,
+      "hit_at_k": false,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "q10",
+      "top": [
+        [
+          "your_europe_payments_faq#4",
+          0.809
+        ],
+        [
+          "your_europe_payments#4",
+          0.79
+        ],
+        [
+          "your_europe_payments#6",
+          0.786
+        ],
+        [
+          "your_europe_payments#7",
+          0.763
+        ]
+      ],
+      "hit_at_1": false,
+      "hit_at_k": true,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "q12",
+      "top": [
+        [
+          "nbp_web_api#1",
+          0.674
+        ],
+        [
+          "nbp_web_api#6",
+          0.659
+        ],
+        [
+          "nbp_web_api#2",
+          0.588
+        ],
+        [
+          "nbp_web_api#3",
+          0.581
+        ]
+      ],
+      "top_score": 0.674,
+      "passes_min_score": true
+    },
+    {
+      "id": "q13",
+      "top": [
+        [
+          "your_europe_payments#5",
+          0.637
+        ],
+        [
+          "nbp_web_api#4",
+          0.625
+        ],
+        [
+          "your_europe_payments#2",
+          0.62
+        ],
+        [
+          "your_europe_payments#4",
+          0.62
+        ]
+      ],
+      "top_score": 0.637,
+      "passes_min_score": true
+    },
+    {
+      "id": "q14",
+      "top": [
+        [
+          "your_europe_payments#13",
+          0.64
+        ],
+        [
+          "your_europe_payments#2",
+          0.639
+        ],
+        [
+          "your_europe_payments#12",
+          0.638
+        ],
+        [
+          "your_europe_payments#7",
+          0.629
+        ]
+      ],
+      "top_score": 0.64,
+      "passes_min_score": true
+    }
+  ]
+}
