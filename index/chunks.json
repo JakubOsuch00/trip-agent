@@ -1,0 +1,317 @@
+{
+  "model": "BAAI/bge-small-en-v1.5",
+  "chunks": [
+    {
+      "id": "eu_regulation_2021_1230#1",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 1 - Subject matter and scope",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "1. This Regulation lays down rules on cross-border payments and on the transparency of currency conversion charges within the Union.\n2. This Regulation applies to cross-border payments, in accordance with the provisions of Directive (EU) 2015/2366, which are denominated in euro or in the national currencies of the Member States which have notified their decision to extend the application of this Regulation to their national currency, in accordance with Article 13 of this Regulation.\nNotwithstanding the first subparagraph of this paragraph, Articles 4 and 5 apply to national and cross-border payments that are denominated in euro or in a national currency of a Member State other than the euro and that involve a currency conversion service."
+    },
+    {
+      "id": "eu_regulation_2021_1230#2",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 1 - Subject matter and scope",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "3. This Regulation does not apply to payments made by payment service providers on their own account or on behalf of other payment service providers."
+    },
+    {
+      "id": "eu_regulation_2021_1230#3",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 2 - Definitions (selected)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "(1)\n‘cross-border payment’ means an electronically processed payment transaction initiated by a payer, or by or through a payee, where the payer’s payment service provider and the payee’s payment service provider are located in different Member States;\n(2)\n‘national payment’ means an electronically processed payment transaction initiated by a payer, or by or through a payee, where the payer’s payment service provider and the payee’s payment service provider are located in the same Member State;\n(9)"
+    },
+    {
+      "id": "eu_regulation_2021_1230#4",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 2 - Definitions (selected)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "‘charge’ means any amount levied on a payment service user by a payment service provider that is directly or indirectly linked to a payment transaction, any amount levied on a payment service user by a payment service provider or a party providing currency conversion services in accordance with Article 59(2) of Directive (EU) 2015/2366 for a currency conversion service, or a combination thereof;\n(11)\n‘consumer’ means a natural person acting for purposes other than his or her trade, business or profession;"
+    },
+    {
+      "id": "eu_regulation_2021_1230#5",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 3 - Charges for cross-border payments and corresponding national payments",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "1. Charges levied by a payment service provider on a payment service user in respect of cross-border payments in euro shall be the same as the charges levied by that payment service provider for corresponding national payments of the same value in the national currency of the Member State in which the payment service provider of the payment service user is located."
+    },
+    {
+      "id": "eu_regulation_2021_1230#6",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 3 - Charges for cross-border payments and corresponding national payments",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "2. Charges levied by a payment service provider on a payment service user in respect of cross-border payments in the national currency of a Member State that has notified its decision to extend the application of this Regulation to its national currency in accordance with Article 13 shall be the same as the charges levied by that payment service provider on payment service users for corresponding national payments of the same value and in the same currency."
+    },
+    {
+      "id": "eu_regulation_2021_1230#7",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 3 - Charges for cross-border payments and corresponding national payments",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "3. When assessing, for the purpose of complying with paragraph 1, the level of charges for a cross-border payment, a payment service provider shall identify the corresponding national payment. The competent authorities shall issue guidelines to identify corresponding national payments where they consider it necessary to do so. The competent authorities shall actively cooperate within the Payments Committee established by Article 85(1) of Directive 2007/64/EC, to ensure the consistency of guidelines for corresponding national payments.\n4. Paragraphs 1 and 2 shall not apply to currency conversion charges."
+    },
+    {
+      "id": "eu_regulation_2021_1230#8",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 4 - Currency conversion charges related to card-based transactions (paragraphs 1-4)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "1. With regard to the information requirements on currency conversion charges and the applicable exchange rate, as set out in Article 45(1), Article 52, point (3), and Article 59(2) of Directive (EU) 2015/2366, payment service providers and parties providing currency conversion services at an automated teller machine (ATM) or at the point of sale, as referred to in Article 59(2) of that Directive, shall express the total currency conversion charges as a percentage mark-up over the latest available euro foreign exchange reference rates issued by the European Central Bank (ECB). That mark-up shall be disclosed to the payer prior to the initiation of the payment transaction."
+    },
+    {
+      "id": "eu_regulation_2021_1230#9",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 4 - Currency conversion charges related to card-based transactions (paragraphs 1-4)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "2. Payment service providers shall also make the mark-up referred to in paragraph 1 public in a comprehensible and easily accessible manner on a broadly available and easily accessible electronic platform.\n3. In addition to the information referred to in paragraph 1, a party providing a currency conversion service at an ATM or at the point of sale shall provide the payer with the following information prior to the initiation of the payment transaction:\n(a)\nthe amount to be paid to the payee in the currency used by the payee;\n(b)\nthe amount to be paid by the payer in the currency of the payer’s account."
+    },
+    {
+      "id": "eu_regulation_2021_1230#10",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 4 - Currency conversion charges related to card-based transactions (paragraphs 1-4)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "4. A party providing currency conversion services at an ATM or at the point of sale shall clearly display the information referred to in paragraph 1 at the ATM or at the point of sale. Prior to the initiation of the payment transaction, that party shall also inform the payer of the possibility of paying in the currency used by the payee and having the currency conversion subsequently performed by the payer’s payment service provider. The information referred to in paragraphs 1 and 3 shall also be made available to the payer on a durable medium following the initiation of the payment transaction."
+    },
+    {
+      "id": "eu_regulation_2021_1230#11",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 4 - Currency conversion charges related to card-based transactions (paragraphs 5-7)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "5. The payer’s payment service provider shall, for each payment card that was issued to the payer by the payer’s payment service provider and that is linked to the same account, send to the payer an electronic message with the information referred to in paragraph 1, without undue delay after the payer’s payment service provider receives a payment order for a cash withdrawal at an ATM or a payment at the point of sale that is denominated in any Union currency that is different from the currency of the payer’s account.\nNotwithstanding the first subparagraph, such a message shall be sent once every month in which the payer’s payment service provider receives from the payer a payment order denominated in the same currency."
+    },
+    {
+      "id": "eu_regulation_2021_1230#12",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 4 - Currency conversion charges related to card-based transactions (paragraphs 5-7)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "6. The payment service provider shall agree with the payment service user on the broadly available and easily accessible electronic communication channel or channels through which the payment service provider will send the message referred to in paragraph 5.\nThe payment service provider shall offer payment service users the possibility of opting out of receiving the electronic messages referred to in paragraph 5.\nThe payment service provider and the payment service user may agree that paragraph 5 and this paragraph do not apply in whole or in part where the payment service user is not a consumer.\n7. The information referred to in this Article shall be provided free of charge and in a neutral and comprehensible manner."
+    },
+    {
+      "id": "eu_regulation_2021_1230#13",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 5 - Currency conversion charges related to credit transfers",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "1. When a currency conversion service is offered by the payer’s payment service provider in relation to a credit transfer, as defined in point (24) of Article 4 of Directive (EU) 2015/2366, that is initiated online directly, using the website or the mobile banking application of the payment service provider, the payment service provider, with regard to Article 45(1) and Article 52, point (3), of that Directive, shall inform the payer prior to the initiation of the payment transaction, in a clear, neutral and comprehensible manner, of the estimated charges for currency conversion services applicable to the credit transfer."
+    },
+    {
+      "id": "eu_regulation_2021_1230#14",
+      "source": "eu_regulation_2021_1230.md",
+      "title": "Regulation (EU) 2021/1230 on cross-border payments in the Union (Articles 1-5)",
+      "section": "Article 5 - Currency conversion charges related to credit transfers",
+      "url": "https://eur-lex.europa.eu/eli/reg/2021/1230/oj",
+      "text": "2. Prior to the initiation of a payment transaction, the payment service provider shall communicate to the payer, in a clear, neutral and comprehensible manner, the estimated total amount of the credit transfer in the currency of the payer’s account, including any transaction fee and any currency conversion charges. The payment service provider shall also communicate the estimated amount to be transferred to the payee in the currency used by the payee."
+    },
+    {
+      "id": "nbp_web_api#1",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "Datasets: tables A, B and C",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "Currency exchange rates and gold prices in the XML and JSON formats\nThe api.nbp.pl service operates a public Web API enabling HTTP clients to make enquiries on the following datasets published by the NBP.PL service:\ncurrent and historic exchange rates of foreign currencies :\ntable A of middle exchange rates of foreign currencies,\ntable B of middle exchange rates of foreign currencies,\ntable C of buy and sell prices of foreign currencies;\ncurrent and historic prices of gold calculated at NBP .\nCommunication with the service based on parametrized HTTP GET requests send to the https://api.nbp.pl/api/ address."
+    },
+    {
+      "id": "nbp_web_api#2",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "General information: formats, history and limits",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "Service reply is returned in the JSON or XML format, depending on client requirements. The reply format may be indicated in two ways – with an query parameter ?format or with a HTTP Accept header:\nJSON format: Accept: application/json header or ?format=json parameter\nXML format: Accept: application/xml header or ?format=xml parameter\nIf the format has not been determined, JSON is returned.\nHistoric data are available respectively:\nfor currency exchange rates – since 2 January 2002,\nfor gold prices – since 2 January 2013.\nand a single enquiry cannot cover a period longer than 93 days.\nThe time frame for enquiry results may be determined in one of the following ways:\ncurrent data – the last released piece of data at the moment of making the enquiry,"
+    },
+    {
+      "id": "nbp_web_api#3",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "General information: formats, history and limits",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "data published today – the value published on the given day,\na series of data from the last N quotations,\ndata for a particular date of publication,\na series of data from a predetermined time bracket."
+    },
+    {
+      "id": "nbp_web_api#4",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "Exchange rate queries and parameters",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "The data for currency exchange rates are made available in two ways:\nas a complete table of exchange rates (or a series of such tables) of a determined type,\nas an exchange rate (or a series of exchange rates) of a particular currency for a determined table type and currency symbol.\nExchange rate query parameters\n{table} – table type ( A , B , or C )\n{code} – a three- letter currency code ( ISO 4217 standard)\n{topCount} – a number determining the maximum size of the returned data series\n{date} , {startDate} , {endDate} – a date in the YYYY-MM-DD format ( ISO 8601 standard)"
+    },
+    {
+      "id": "nbp_web_api#5",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "Description of response parameters for exchange rate queries",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "Table – table type\nNo – table number\nTradingDate – trading date (for table C only)\nEffectiveDate – publication date\nRates – a list of exchange rates of particular currencies in the table\nCountry – country name\nSymbol – currency symbol (numerical, concerns historic exchange rates)\nCurrency – currency name\nCode – currency code\nBid – calculated currency buy exchange rate (concerns table C) (for table C only)\nAsk – calculated currency sell exchange rate (concerns table C) ()\nMid – calculated currency average exchange rate (for tables A and B)"
+    },
+    {
+      "id": "nbp_web_api#6",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "Query examples: data not published yet",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "If the current table has not been published yet, the 404 error code is returned\nIf today’s table has not been published yet, the 404 error code is returned"
+    },
+    {
+      "id": "nbp_web_api#7",
+      "source": "nbp_web_api.md",
+      "title": "NBP Web API - currency exchange rates (user manual, excerpt)",
+      "section": "Error messages",
+      "url": "https://api.nbp.pl/en.html",
+      "text": "In the case of lack of data for a correctly determined time interval, 404 Not Found message is returned\nIn the case of incorrectly formulated enquiries, the service returns 400 Bad Request message\nIn the case of an enquiry/query exceeding the returned data size limit, the service returns the message 400 Bad Request - Limit exceeded"
+    },
+    {
+      "id": "your_europe_payments#1",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Same charges for payments in euro",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "Your bank must charge you the same rate for payments in euro across the EU as it\ndoes for equivalent national transactions.\nThis includes\ntransfers between bank accounts in different EU countries\nwithdrawals from cash machines/ATMs in EU countries\npayments by debit or credit card across the EU\ndirect debit transactions\nBanks based in EU countries outside the euro area must also apply this rule, and may not charge more for a payment in euros to/within\nanother EU country than they do for a domestic payment in the national currency."
+    },
+    {
+      "id": "your_europe_payments#2",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Sample story: payments in euro cost the same as domestic payments",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "Jakub lives in Czechia and has a Czech bank account. His bank charges him 5Kč when\nhe transfers money in Czech koruna to any other Czech bank account.\nFollowing a recent holiday, Jakub needs to transfer €150 to a friend's bank account\nin France. His bank can only charge him the same rate as they charge him for a bank\ntransfer in Czech koruna within Czechia – 5Kč – or the equivalent in euros."
+    },
+    {
+      "id": "your_europe_payments#3",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Secure online payments",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "If you want to make an online payment for more than €30, you will need to use a combination\nof at least two authentication elements, such as:\nsomething you have (such as your mobile phone or card reader) AND something you know\n(a PIN or a password)\nsomething you have (your mobile phone or card reader) AND something you are (your\nfingerprint)\nsomething you know (a PIN or a password) AND something you are (your fingerprint)\nThis makes your payments safer and more secure."
+    },
+    {
+      "id": "your_europe_payments#4",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Charges for using your card",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "When you pay for something in the EU using your credit or debit card , traders and banks cannot charge you an extra fee – also known as \"surcharging\" – just for using a particular card. This rule applies\nto all card purchases (in shops and online) made within your home country or in another EU country .\nCredit and debit cards issued by three party schemes (such as American Express and\nDiners Club), and business or corporate credit cards, where your employer is billed\ninstead of you, are not covered by EU rules on payment services, and you can still be charged extra for using these cards.\nYou should be aware that if you're paying in EU currencies other than euros, you"
+    },
+    {
+      "id": "your_europe_payments#5",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Charges for using your card",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "may still be charged a currency conversion fee by your card provider when you use your card in another country. However, the card\nprovider, your bank, the trader or the website carrying out the transaction must inform\nyou of the amount of any such fees before you agree to the purchase. Your card provider\nmust inform you of such fees in the terms & conditions of your card and on an easily\naccessible electronic platform, such as a website or app."
+    },
+    {
+      "id": "your_europe_payments#6",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Sample story: you shouldn't be charged extra for using your card",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "Clara from Austria wanted to buy flight tickets online. She selected her tickets\non the airline's website and went to pay. However, when she entered her credit card\ninformation, the airline added an extra €10 to the cost of her order as a charge for\nusing a credit card.\nClara contacted her local European Consumer Centre, who raised a complaint with the\nairline. The airline refunded the €10 charge for her booking, and modified their rules\nto remove the illegal surcharge from their booking process."
+    },
+    {
+      "id": "your_europe_payments#7",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Card and payment fraud",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "EU rules limit the amount you can be asked to pay if you're the victim of card or payment fraud – where your card or your account is debited without your permission. In all cases,\nyou can only be asked to pay a maximum of €50 towards the cost of the fraudulent payments.\nHowever, in cases where you were unaware of the loss, theft or misappropriation of\nfunds (i.e. your account was hacked, or your card was cloned and charged without your\nknowledge), then you don't have to pay anything . Your bank or card provider should cover all the costs. This rule also applies if\nthe loss was caused by a bank employee."
+    },
+    {
+      "id": "your_europe_payments#8",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Blocked money on your card",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "Sometimes when you make a reservation, such as a hotel booking or car rental, you\nmay be asked to give your card details to guarantee your booking. The trader may also ask to block a certain amount of money on your card when you make your reservation. This means the trader reserves part of your credit\nlimit or account balance to cover any charge they expect you to build up, such as\nroom service in a hotel, or possible damage to a hire car.\nYou should be informed by the trader if they intend to block an amount on your credit\ncard, and you must give your approval for this and for the exact amount being blocked.\nAs soon as you have made the real payment – for example, when you check out of your\nhotel and use your credit card to pay for your room, or when you return your hire"
+    },
+    {
+      "id": "your_europe_payments#9",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Blocked money on your card",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "car and pay the final bill – the bank must immediately release the blocked amount from your credit card."
+    },
+    {
+      "id": "your_europe_payments#10",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Sample story: blocked amounts must be released as soon as you pay",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "Boris from Hungary went to Venice for the weekend with his girlfriend. When they\narrived at their hotel, the hotel took Boris' credit card details. The hotel informed\nBoris that they would like to block €500 to cover his reservation and any use of the\nmini-bar and restaurant services during their stay. Boris agreed to have his card\nblocked with this amount.\nBefore leaving the hotel, Boris paid his hotel bill using his credit card. A week\nlater, when he tried to book some flights with his credit card, Boris realised that\n€500 was still blocked on his credit card. He called the hotel to complain, who apologised\nfor their mistake and immediately asked the bank to release the blocked amount."
+    },
+    {
+      "id": "your_europe_payments#11",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "IBAN discrimination",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "If you wish to use SEPA credit transfers or SEPA direct debits to pay bills, purchase\nproducts/services online, pay taxes or receive tax refunds/unemployment benefits or\nother allowances, your account may not be refused because it is situated in a different\nEU country than your counterpart. This is applicable only if the counterpart is accepting\nsuch transactions from domestic accounts. In case of IBAN discrimination a complaint\ncan be filed with the relevant competent authority\nin the EU country of your counterpart."
+    },
+    {
+      "id": "your_europe_payments#12",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Direct debits",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "If you have a direct debit set up from your bank account, it may happen that a payment\nis made by mistake or the wrong amount is taken – for example if you cancelled a contract\nwith a supplier, but the direct debit was still made after the contract was terminated.\nIn these situations, you have the right to get a payment refunded within 8 weeks . This applies to all direct debits, both within your home country and cross-border\ndirect debits within the EU."
+    },
+    {
+      "id": "your_europe_payments#13",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "What to do if you have a problem",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "If you have any problems making payments within the EU, you should contact your bank\nor card provider. They must give a written response to your complaint within 15 days (or up to 35 days in certain exceptional circumstances). They should also have a\nformal complaints procedure in place for consumers.\nIf you need any help getting your rights recognised, you can contact FIN-NET for problems with financial service providers, or ECC-Net\nfor problems with traders.\nYou may also report cases of IBAN discrimination here . This will enable the European Commission to closely monitor and help solve complaints\nof IBAN discrimination that have been submitted to the national competent authority."
+    },
+    {
+      "id": "your_europe_payments#14",
+      "source": "your_europe_payments.md",
+      "title": "Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Cheques",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/index_en.htm",
+      "text": "EU rules on bank charges for international and national payments do not apply to cheques .\nThere are sometimes very high transaction fees for cashing a cheque from another EU country. In many countries, cheques are also\nno longer accepted as a means of payment."
+    },
+    {
+      "id": "your_europe_payments_faq#1",
+      "source": "your_europe_payments_faq.md",
+      "title": "FAQs - Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Will it cost more to withdraw money from an ATM in another European country than it would in my own country?",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/faq/index_en.htm",
+      "text": "NO - Banks should charge you no more for a cross-border withdrawal in euros than they\nwould for a national transaction of the same value in euros."
+    },
+    {
+      "id": "your_europe_payments_faq#2",
+      "source": "your_europe_payments_faq.md",
+      "title": "FAQs - Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Is there a standard charge across the EU for currency conversions to and from euros?",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/faq/index_en.htm",
+      "text": "NO - EU law does not set charges to be applied for currency conversions - this is always\na commercial decision taken by the payment service providers."
+    },
+    {
+      "id": "your_europe_payments_faq#3",
+      "source": "your_europe_payments_faq.md",
+      "title": "FAQs - Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Is there a limit on how much a bank can charge for a cross-border payment transaction?",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/faq/index_en.htm",
+      "text": "YES - Your bank has to charge you the same rate for payments in euro across the EU as\nit does for equivalent national transactions. This rule also applies to banks based\nin the EU but outside the euro area."
+    },
+    {
+      "id": "your_europe_payments_faq#4",
+      "source": "your_europe_payments_faq.md",
+      "title": "FAQs - Payments, transfers and cheques in the EU (Your Europe)",
+      "section": "Can I use my debit card in another EU country under the same conditions as in my home country and without incurring additional charges?",
+      "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/payments-transfers-cheques/faq/index_en.htm",
+      "text": "YES - the EU rules apply to all kinds of card payments (payment by debit, deferred debit\nand credit card). You should pay the same transaction charges as if you were using\nyour card at home. Furthermore the bank cannot charge you any additional fees (e.g.\nannual fees or one-off charges) if you use the card in another EU country."
+    }
+  ]
+}
