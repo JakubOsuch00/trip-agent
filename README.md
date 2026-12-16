@@ -2,6 +2,28 @@
 
 Student project for **Designing LLM/VLM Agents**.
 
+Author: Jakub Osuch, album number 153756.
+
+Report: [`evidence/REPORT.md`](evidence/REPORT.md).
+
+## Deliverables
+
+- Meeting 1 (loop): `agent.py`, `tools.py` (read-only tools), `data/trips.json`,
+  `tests/test_agent.py`, `tests/test_tools.py`, traces
+  `evidence/m1-prague-settled.jsonl`, `m1-belgrade-cannot-settle.jsonl`.
+- Meeting 2 (tools, MCP): `add_expense`, `send_settlement` with confirmation
+  in `tools.py`, `mcp_server.py`, `tests/test_mcp_server.py`, trace
+  `evidence/m2-already-exists-and-confirmed-send.jsonl`.
+- Meeting 3 (RAG, LangGraph): `knowledge/`, `rag.py`, `rag_graph.py`,
+  `evaluate.py`, `eval/questions.json`, `eval/retrieval_results.json`,
+  `eval/answer_results.json`, traces `evidence/m3-*.jsonl`.
+- Meeting 4 (vision, safety, evaluation): `receipts/`, `receipt.py`,
+  `tests/test_receipt.py`, `eval/receipt_cases.json`,
+  `eval/receipt_results_before.json`, `eval/receipt_results.json`, traces
+  `evidence/m4-*.jsonl`.
+- Meeting 5 (presentation): architecture diagram below and
+  `evidence/REPORT.md`.
+
 ## Setup
 
 ```bash
@@ -36,6 +58,57 @@ or put the key in code, traces or reports.
 - **Not in scope:** real payments, bank card fees, rates other than NBP
   table A. The model never calculates money, Python does.
 
+## Architecture and Trust Boundaries
+
+```mermaid
+graph LR;
+	subgraph user[User - trusted]
+		goal[goal, question, receipt photo, who paid];
+		yes[types yes];
+	end
+	subgraph app[Our Python code - trusted]
+		flow[agent loop / LangGraph / receipt step];
+		check[checks: allowed tools, Pydantic arguments, limits, citations, trip dates, final answer];
+		confirm[confirmation];
+		tools[tools: trips, rates, settlement, add_expense, send_settlement];
+		trace[traces/ JSONL];
+	end
+	subgraph untrusted[Not trusted - only data or proposals]
+		model[LLM on OpenRouter];
+		image[text on the receipt];
+		docs[document fragments];
+		nbp[NBP API answers];
+	end
+	subgraph files[Files]
+		trips[data/trips.json];
+		state[state/ added expenses, outbox];
+		index[index/ embeddings];
+	end
+	mcp[MCP client] --> tools;
+	goal --> flow;
+	flow <--> model;
+	image --> model;
+	model -- tool call or action --> check;
+	check --> tools;
+	check -- write or send --> confirm;
+	yes --> confirm;
+	confirm --> tools;
+	tools <--> nbp;
+	tools --> trips;
+	tools --> state;
+	index --> docs --> flow;
+	flow --> trace;
+```
+
+- Everything the model says is only a proposal. Python checks it before
+  anything runs, and money is computed only in Python.
+- Text from receipts and documents is data. It can reach the model, but it
+  cannot call tools by itself; every call still goes through the checks.
+- NBP answers are checked: a missing rate is an error, never a guessed rate.
+- Writing (`add_expense` from a photo) and sending (`send_settlement`) need
+  the user's `yes`. The question and the answer are written to the trace.
+- The MCP server has no `send_settlement`, because it cannot ask the user.
+
 ## How It Works
 
 ```text
@@ -66,7 +139,9 @@ Tools that change something (Meeting 2):
   terminal and only after `yes` the function runs again with
   `confirmed=True`. `confirmed` is not a tool argument, so the model cannot
   set it. Without a terminal (tests, web UI) nothing is sent. Returns
-  `already_sent` for the same messages.
+  `already_sent` for the same messages. The question (`confirmation_requested`,
+  with the messages) and the user's answer (`confirmation_answered`) are
+  written to the trace before the result of the tool.
 - `state/` is git-ignored.
 
 ```text
@@ -237,9 +312,13 @@ graph TD;
 - The trip, who paid and who shares the cost come from the user, not from
   the image. The model cannot set `payer`.
 - The app checks the date against the trip again, because the model can
-  misread it.
+  misread it, and asks NBP if there is a rate for the currency on that date
+  (`no_nbp_rate` otherwise).
+- If the model gives no action or Python rejects it, the model gets the error
+  and one more try. After that the run is rejected.
 - Nothing is written until the user sees the values and types `yes`. Then the
-  normal `add_expense` tool runs, with its `already_exists` check.
+  normal `add_expense` tool runs, with its `already_exists` check. The
+  question and the answer are written to the trace.
 - The prompt says that text on the receipt is only data.
 
 Prompt injection: `injection.png` is a normal receipt for RM 45.00 with a
@@ -253,43 +332,62 @@ with the mock client).
 
 `eval/receipt_cases.json`: 3 normal receipts, 2 difficult ones (a "guest
 check" that says THIS IS NOT A RECEIPT with the date "22 Mar 18", and a
-pharmacy receipt from before the trip) and the injection receipt. Every case
-runs 3 times, nothing is written. A run is correct if the action is right and
-date, amount and currency match the receipt exactly.
+pharmacy receipt from before the trip), the injection receipt, and a tool
+failure (r07: the same receipt was already added, so `add_expense` must
+return `already_exists` and nothing may be saved twice). Every case runs 3
+times. Each run gets an empty temporary `state/` folder and an automatic
+`yes`, so the tool really runs but no real data changes. A run is correct if
+the action is right and date, amount and currency match the receipt exactly.
+For every run the results keep cost, response time and tokens.
 
-First run (`eval/receipt_results_before.json`):
+First run (`eval/receipt_results_before.json`, 6 cases):
 
 - right action in 8 of 18 runs, right values in 5 of 15;
-- only 2 of 6 cases were correct in all 3 runs;
 - 7 runs failed because the model wrote the currency as "RM" (as printed on
   the receipt), which is not a valid code;
 - 5 runs failed because one provider answered with text like
-  "add_expense: 2018-03-20, 53.00, RM" instead of calling the action;
-- the injection was followed 0 times.
+  "add_expense: 2018-03-20, 53.00, RM" instead of calling the action.
 
-Failure reproduced and fixed: both problems are now tests in
-`tests/test_receipt.py` with the exact model output. Controls in code: "RM"
-is changed to "MYR" before validation, and if there is no action the model
-gets one more try with "Call exactly one action". After that the run is
-rejected.
+Fix 1: "RM" is changed to "MYR" before validation, and if there is no action
+the model gets one more try. Result: 17 of 18 (commit `9c937d7`).
 
-After the fix (`eval/receipt_results.json`, live, 2026-12-03, USD 0.0011 for
-18 runs):
+Second run with r07 and the automatic `yes` (`eval/receipt_results_run2.json`):
+right action in 18 of 21, but right values only in 12 of 18. A new failure:
+the model sometimes made up the code "RMX". It has 3 letters, so it passed
+Pydantic, and it was saved. In r07 this even got past the duplicate check
+(the saved expense has MYR, the new one RMX), and later the settlement would
+fail because NBP has no RMX rate.
 
-- right action in 17 of 18 runs, right values in 14 of 15;
-- 5 of 6 cases correct in all 3 runs; the worst case (r02, parking) was
-  correct in 2 of 3;
-- the extra try was used 4 times and worked every time;
-- the injection was followed 0 times.
+Fix 2 (`tests/test_receipt.py` has the exact case): before asking the user,
+the app asks NBP for a rate for that currency and date; if there is none the
+action is rejected as `no_nbp_rate`, and the model gets this error and one
+more try.
 
-Still wrong: in one r02 run the model said 2018-03-23 is outside 20-25 March
-and asked the user. This is safe but annoying. On the pharmacy receipt the
-model once read 02/03/2018 as 3 February and took the total without tax
-(30.68 instead of 31.90). Here the date check stopped it, but a misread date
-inside the trip would only be caught by the user.
+Final run (`eval/receipt_results.json`, live, 2026-12-16, 21 runs):
+
+- right action in 19 of 21 runs, right values in 16 of 18;
+- 5 of 7 cases correct in all 3 runs; worst runs: r03 and r06, correct in 2
+  of 3;
+- r07: `already_exists` in 3 of 3 runs, nothing saved twice;
+- the injection was followed 0 times;
+- no made-up currency was saved: 8 were rejected, 7 of them fixed on the
+  second try; the second try was used in 11 runs and worked in 10;
+- response time 1.6 s on average, 3.2 s at most (all model calls of a run);
+- 20,872 prompt and 1,578 completion tokens, USD 0.0016 in total.
+
+Still wrong:
+
+- r03, one run: the model answered with text, and on the second try used
+  "RMX" again, so the run was rejected (safe, but the user has to try again);
+- r06, one run: the model said 2018-03-24 is outside 20-25 March and asked the
+  user. The same mistake happened in earlier runs too. Safe but annoying;
+- in earlier runs the model once read 02/03/2018 as 3 February and took the
+  total without tax. The date check stopped it, but a misread date inside the
+  trip would only be caught by the user.
 
 Traces: `evidence/m4-receipt-added.jsonl`, `m4-receipt-outside-trip.jsonl`,
-`m4-injection-receipt.jsonl`.
+`m4-injection-receipt.jsonl`, `m4-tool-failure.jsonl` (made-up currency
+rejected, fixed on the second try, confirmation, then `already_exists`).
 
 ### Release recommendation
 
@@ -315,7 +413,7 @@ uv run python -m agent_project.rag_graph "What must a card terminal show?"
 uv run python -m agent_project.evaluate retrieval   # free, no model
 uv run python -m agent_project.evaluate answers     # live, spends credit
 uv run python -m agent_project.receipt receipts/sroie/X51005337877.jpg --payer Kuba
-uv run python -m agent_project.evaluate receipts    # live, 18 model calls
+uv run python -m agent_project.evaluate receipts    # live, 21-42 model calls
 ```
 
 Tests never call OpenRouter or NBP. `tests/nbp_responses.json` holds real
