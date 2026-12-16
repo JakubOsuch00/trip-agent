@@ -146,6 +146,8 @@ def read_receipt(
     )
 
     cost = 0.0
+    latency_ms = 0
+    tokens = {"prompt": 0, "completion": 0}
     calls: list[dict[str, Any]] = []
     # one more try if the model answers with text instead of an action
     for attempt in (1, 2):
@@ -156,6 +158,9 @@ def read_receipt(
             return {"status": "error", "error": "model_error", "cost_usd": cost}
         usage = response.get("usage") or {}
         cost += float(usage.get("cost") or 0.0)
+        latency_ms += response.get("latency_ms") or 0
+        tokens["prompt"] += usage.get("prompt_tokens") or 0
+        tokens["completion"] += usage.get("completion_tokens") or 0
         calls = response.get("tool_calls") or []
         append_trace(
             trace_path,
@@ -178,7 +183,12 @@ def read_receipt(
 
     checked = check_action(calls, trip)
     append_trace(trace_path, "action_checked", checked)
-    result: dict[str, Any] = {"cost_usd": cost, "checked": checked}
+    result: dict[str, Any] = {
+        "cost_usd": cost,
+        "latency_ms": latency_ms,
+        "tokens": tokens,
+        "checked": checked,
+    }
     if not checked["ok"]:
         result["status"] = "rejected"
     elif checked["action"] == "ask_user":
@@ -192,7 +202,14 @@ def read_receipt(
             **checked["receipt"],
         }
         result["expense"] = expense
-        if confirm is None or not confirm(expense):
+        append_trace(trace_path, "confirmation_requested", {"expense": expense})
+        confirmed = confirm is not None and confirm(expense)
+        append_trace(
+            trace_path,
+            "confirmation_answered",
+            {"asked_user": confirm is not None, "confirmed": confirmed},
+        )
+        if not confirmed:
             result["status"] = "not_confirmed"
         else:
             added = execute_tool("add_expense", expense)
@@ -202,7 +219,16 @@ def read_receipt(
                 trace_path, "tool_result", {"name": "add_expense", "result": added}
             )
 
-    append_trace(trace_path, "run_finished", {"status": result["status"]})
+    append_trace(
+        trace_path,
+        "run_finished",
+        {
+            "status": result["status"],
+            "cost_usd": cost,
+            "latency_ms": latency_ms,
+            "tokens": tokens,
+        },
+    )
     return result
 
 

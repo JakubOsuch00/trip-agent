@@ -116,6 +116,22 @@ def run_agent(
         {"role": "user", "content": goal},
     ]
     tools = tool_schemas()
+
+    def traced_confirm(name: str, check: dict[str, Any]) -> bool:
+        # the request and the user's answer go to the trace, not only the result
+        append_trace(
+            trace_path,
+            "confirmation_requested",
+            {"step": step, "name": name, "messages": check.get("messages")},
+        )
+        confirmed = confirm(name, check)
+        append_trace(
+            trace_path,
+            "confirmation_answered",
+            {"step": step, "name": name, "confirmed": confirmed},
+        )
+        return confirmed
+
     settlements: dict[str, dict[str, Any]] = {}
     failed: dict[str, dict[str, Any]] = {}
     executed: set[str] = set()
@@ -201,7 +217,7 @@ def run_agent(
                     "message": "This exact call was already run. Use its result.",
                 }
             else:
-                result = execute_tool(name, raw, confirm)
+                result = execute_tool(name, raw, traced_confirm if confirm else None)
                 executed.add(key)
                 if name in WRITE_TOOLS and result.get("ok"):
                     # data changed, old results and settlements are out of date

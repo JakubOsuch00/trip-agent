@@ -154,13 +154,19 @@ def test_send_declined_by_user(tmp_path) -> None:
             reply(("final_answer", SETTLED)),
         ]
     )
-    run_agent(
+    result = run_agent(
         SEND_GOAL,
         client,
         trace_path=tmp_path / "t.jsonl",
         confirm=lambda name, check: False,
     )
     assert json.loads(client.seen[1][-1]["content"])["error"] == "user_declined"
+    events = _events(result.trace_path)
+    asked = [e for e in events if e["event"] == "confirmation_requested"]
+    answered = [e for e in events if e["event"] == "confirmation_answered"]
+    assert len(asked) == 1
+    assert asked[0]["payload"]["messages"][0]["to"] == "Ania"
+    assert answered[0]["payload"]["confirmed"] is False
     # asking again is blocked, the user is not asked twice
     assert json.loads(client.seen[2][-1]["content"])["error"] == "duplicate_call"
     assert load_state("outbox.json") == []
@@ -174,13 +180,17 @@ def test_send_confirmed_by_user(tmp_path) -> None:
             reply(("final_answer", SETTLED)),
         ]
     )
-    run_agent(
+    result = run_agent(
         SEND_GOAL,
         client,
         trace_path=tmp_path / "t.jsonl",
         confirm=lambda name, check: True,
     )
     assert load_state("outbox.json")[0]["trip_id"] == "T01"
+    names = [e["event"] for e in _events(result.trace_path)]
+    # request, then the answer, then the result of the tool
+    i = names.index("confirmation_requested")
+    assert names[i + 1 : i + 3] == ["confirmation_answered", "tool_result"]
 
 
 def test_three_failed_steps_stop_the_run(tmp_path) -> None:

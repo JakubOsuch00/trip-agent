@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from conftest import RecordingMockClient, reply
@@ -38,6 +39,12 @@ def test_confirmed_receipt_is_added(tmp_path) -> None:
     assert added["payer"] == "Kuba"
     assert added["split_between"] == ["Ania", "Kuba", "Ola"]
     assert added in find_trip("T03")["expenses"]
+    lines = (tmp_path / "t.jsonl").read_text(encoding="utf-8").splitlines()
+    events = [json.loads(line) for line in lines]
+    answered = [e for e in events if e["event"] == "confirmation_answered"]
+    assert answered[0]["payload"] == {"asked_user": True, "confirmed": True}
+    assert events[-1]["payload"]["tokens"] == {"prompt": 100, "completion": 20}
+    assert result["latency_ms"] == 5
 
 
 def test_nothing_added_without_confirmation(tmp_path) -> None:
