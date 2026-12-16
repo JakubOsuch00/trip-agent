@@ -11,6 +11,7 @@ from agent_project.llm import ModelClient, OpenRouterClient, image_part
 from agent_project.tools import (
     StrictArgs,
     execute_tool,
+    find_rate,
     find_trip,
     function_schema,
     parse_arguments,
@@ -109,6 +110,15 @@ def check_action(calls: list[dict[str, Any]], trip: dict[str, Any]) -> dict[str,
             "start_date": trip["start_date"],
             "end_date": trip["end_date"],
         }
+    # a made-up code like "RMX" passes the pattern, so NBP must know the currency
+    rate = find_rate(args.currency, args.date)
+    if not rate["ok"]:
+        return {
+            "ok": False,
+            "error": "no_nbp_rate",
+            "currency": args.currency,
+            "nbp_error": rate["error"],
+        }
     return {"ok": True, "action": "add_expense", "receipt": args.model_dump()}
 
 
@@ -148,8 +158,8 @@ def read_receipt(
     cost = 0.0
     latency_ms = 0
     tokens = {"prompt": 0, "completion": 0}
-    calls: list[dict[str, Any]] = []
-    # one more try if the model answers with text instead of an action
+    checked: dict[str, Any] = {}
+    # if there is no action or Python rejects it, the model gets one more try
     for attempt in (1, 2):
         try:
             response = client.complete(messages, action_schemas())
@@ -176,13 +186,39 @@ def read_receipt(
                 "cost_usd": cost,
             },
         )
-        if calls:
+        checked = check_action(calls, trip)
+        append_trace(trace_path, "action_checked", checked)
+        if checked["ok"]:
             break
-        messages.append({"role": "assistant", "content": response.get("text")})
-        messages.append({"role": "user", "content": NO_ACTION_MESSAGE})
-
-    checked = check_action(calls, trip)
-    append_trace(trace_path, "action_checked", checked)
+        if not calls:
+            messages.append({"role": "assistant", "content": response.get("text")})
+            messages.append({"role": "user", "content": NO_ACTION_MESSAGE})
+            continue
+        messages.append(
+            {
+                "role": "assistant",
+                "content": response.get("text"),
+                "tool_calls": [
+                    {
+                        "id": call["id"],
+                        "type": "function",
+                        "function": {
+                            "name": call["name"],
+                            "arguments": call["arguments"],
+                        },
+                    }
+                    for call in calls
+                ],
+            }
+        )
+        for call in calls:
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call["id"],
+                    "content": json.dumps(checked),
+                }
+            )
     result: dict[str, Any] = {
         "cost_usd": cost,
         "latency_ms": latency_ms,

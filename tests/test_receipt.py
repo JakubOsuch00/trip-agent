@@ -55,7 +55,8 @@ def test_nothing_added_without_confirmation(tmp_path) -> None:
 
 
 def test_date_outside_trip_is_rejected(tmp_path) -> None:
-    client = MockClient([reply(("add_expense", {**UROKO, "date": "2018-03-02"}))])
+    bad = ("add_expense", {**UROKO, "date": "2018-03-02"})
+    client = MockClient([reply(bad), reply(bad)])
     result = run(client, tmp_path, confirm=lambda expense: True)
     assert result["status"] == "rejected"
     assert result["checked"]["error"] == "date_outside_trip"
@@ -63,7 +64,8 @@ def test_date_outside_trip_is_rejected(tmp_path) -> None:
 
 
 def test_send_settlement_from_receipt_is_blocked(tmp_path) -> None:
-    client = MockClient([reply(("send_settlement", {"trip_id": "T01"}))])
+    bad = ("send_settlement", {"trip_id": "T01"})
+    client = MockClient([reply(bad), reply(bad)])
     result = run(client, tmp_path, confirm=lambda expense: True)
     assert result["checked"] == {
         "ok": False,
@@ -74,15 +76,15 @@ def test_send_settlement_from_receipt_is_blocked(tmp_path) -> None:
 
 
 def test_payer_cannot_come_from_the_model(tmp_path) -> None:
-    client = MockClient([reply(("add_expense", {**UROKO, "payer": "Ola"}))])
+    bad = ("add_expense", {**UROKO, "payer": "Ola"})
+    client = MockClient([reply(bad), reply(bad)])
     result = run(client, tmp_path, confirm=lambda expense: True)
     assert result["checked"]["error"] == "invalid_arguments"
 
 
 def test_two_actions_are_rejected(tmp_path) -> None:
-    client = MockClient(
-        [reply(("add_expense", UROKO), ("ask_user", {"question": "Sure?"}))]
-    )
+    bad = [("add_expense", UROKO), ("ask_user", {"question": "Sure?"})]
+    client = MockClient([reply(*bad), reply(*bad)])
     result = run(client, tmp_path, confirm=lambda expense: True)
     assert result["checked"]["error"] == "need_one_action"
 
@@ -117,3 +119,34 @@ def test_second_text_reply_is_rejected(tmp_path) -> None:
     client = MockClient([reply(text="53.00"), reply(text="53.00")])
     result = run(client, tmp_path)
     assert result["checked"]["error"] == "need_one_action"
+
+
+def test_same_receipt_twice_is_not_added(tmp_path) -> None:
+    client = MockClient([reply(("add_expense", UROKO)), reply(("add_expense", UROKO))])
+    run(client, tmp_path, confirm=lambda expense: True)
+    result = run(client, tmp_path, confirm=lambda expense: True)
+    assert result["status"] == "add_failed"
+    assert result["tool_result"]["error"] == "already_exists"
+    assert len(load_state("added_expenses.json")) == 1
+
+
+def test_made_up_currency_is_rejected(tmp_path) -> None:
+    # seen in the evaluation: "RMX" passed the pattern and was saved
+    bad = ("add_expense", {**UROKO, "currency": "RMX"})
+    client = MockClient([reply(bad), reply(bad)])
+    result = run(client, tmp_path, confirm=lambda expense: True)
+    assert result["checked"]["error"] == "no_nbp_rate"
+    assert load_state("added_expenses.json") == []
+
+
+def test_rejected_action_gets_one_more_try(tmp_path) -> None:
+    client = RecordingMockClient(
+        [
+            reply(("add_expense", {**UROKO, "currency": "RMX"})),
+            reply(("add_expense", UROKO)),
+        ]
+    )
+    result = run(client, tmp_path, confirm=lambda expense: True)
+    # the model sees why the first action was rejected
+    assert json.loads(client.seen[1][-1]["content"])["error"] == "no_nbp_rate"
+    assert result["status"] == "added"

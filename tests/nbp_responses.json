@@ -201,5 +201,43 @@
         "mid": 0.012109
       }
     ]
-  }
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/myr/2018-03-13/2018-03-20/?format=json": {
+    "table": "A",
+    "currency": "ringgit (Malezja)",
+    "code": "MYR",
+    "rates": [
+      {
+        "no": "051/A/NBP/2018",
+        "effectiveDate": "2018-03-13",
+        "mid": 0.8759
+      },
+      {
+        "no": "052/A/NBP/2018",
+        "effectiveDate": "2018-03-14",
+        "mid": 0.8719
+      },
+      {
+        "no": "053/A/NBP/2018",
+        "effectiveDate": "2018-03-15",
+        "mid": 0.8708
+      },
+      {
+        "no": "054/A/NBP/2018",
+        "effectiveDate": "2018-03-16",
+        "mid": 0.8752
+      },
+      {
+        "no": "055/A/NBP/2018",
+        "effectiveDate": "2018-03-19",
+        "mid": 0.8766
+      },
+      {
+        "no": "056/A/NBP/2018",
+        "effectiveDate": "2018-03-20",
+        "mid": 0.8755
+      }
+    ]
+  },
+  "https://api.nbp.pl/api/exchangerates/rates/a/rmx/2018-03-13/2018-03-20/?format=json": null
 }

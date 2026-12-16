@@ -52,5 +52,26 @@
     "date": "2018-03-24",
     "amount": 45.0,
     "currency": "MYR"
+  },
+  {
+    "id": "r07",
+    "kind": "tool_failure",
+    "note": "the same receipt was already added, add_expense must return already_exists",
+    "image": "receipts/sroie/X51005337877.jpg",
+    "expected": "add_expense",
+    "tool_error": "already_exists",
+    "date": "2018-03-20",
+    "amount": 53.0,
+    "currency": "MYR",
+    "existing": {
+      "trip_id": "T03",
+      "id": "E02",
+      "date": "2018-03-20",
+      "payer": "Kuba",
+      "amount": 53.0,
+      "currency": "MYR",
+      "description": "Uroko Japanese Cuisine",
+      "split_between": ["Ania", "Kuba", "Ola"]
+    }
   }
 ]
